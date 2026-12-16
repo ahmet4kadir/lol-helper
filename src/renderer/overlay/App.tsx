@@ -181,7 +181,7 @@ export function App() {
       )}
 
       {on('route') && live && live.mapNumber === 11 && (edit || isJungler(live)) && (
-        <Widget {...w('route')} title="Jungle route" defaultPos={{ x: 240, y: 440 }} interactive>
+        <Widget {...w('route')} title="Jungle route" defaultPos={{ x: 24, y: 80 }} interactive>
           <JungleRoute live={live} champions={s.champions} kills={camps.kills} mark={camps.mark} />
         </Widget>
       )}
@@ -251,7 +251,7 @@ export function App() {
       )}
 
       {on('players') && (live || s.loading.length > 0) && (
-        <Widget {...w('players')} title="Players" defaultPos={{ x: Math.max(0, window.innerWidth - 560), y: 300 }} className="playersw">
+        <Widget {...w('players')} title="Players" defaultPos={{ x: Math.max(0, window.innerWidth - 660), y: 300 }} className="playersw">
           <PlayersOverlay s={s} />
         </Widget>
       )}
