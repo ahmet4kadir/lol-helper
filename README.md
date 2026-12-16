@@ -23,8 +23,9 @@ Porofessor and Blitz use.
 - `Ctrl+Shift+L` toggles edit mode ↔ locked (clicks pass through to the game)
 - Objective timers (Dragon, Elder, Grubs, Herald, Baron), automatic from Live Client events
 - Jungle camp timers: click a camp when it dies, right-click to clear
-- Lane-by-lane level and CS comparison, kill score
-- Gold difference widget that appears while **Tab** is held: team item-gold total, then lane by lane
+- Lane-by-lane level, CS and item-gold comparison, kill score
+- Gold difference widget that appears while **Tab** is held: team item-gold total
+  with its three-minute trend, then lane by lane
 - Main window hides itself when the game starts and comes back for the next champ select; the app
   lives in the tray
 

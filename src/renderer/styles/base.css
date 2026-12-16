@@ -501,7 +501,7 @@ button.primary {
 
 .lanes-grid {
   display: grid;
-  grid-template-columns: auto auto auto;
+  grid-template-columns: auto auto auto auto;
   gap: 2px 12px;
   font-size: 12px;
 }
@@ -1822,13 +1822,17 @@ button.primary {
 
 .goldsb-total {
   position: absolute;
-  top: -22px;
+  bottom: 100%;
   left: 0;
   right: 0;
   text-align: center;
   font-size: 15px;
   font-weight: 700;
   text-shadow: 0 0 4px #000, 0 0 4px #000;
+}
+
+.goldsb-trend {
+  font-size: 11px;
 }
 
 .goldsb-rows {

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useAppState } from '../hooks/useAppState'
 import { Widget } from './Widget'
 import { useVisibility } from './useVisibility'
+import { useGoldTrend } from './useGoldTrend'
 import { useReturnTimers } from './useReturnTimers'
 import { fmtTime, lanePairs } from './lanes'
 import { parseChatCommand } from '@shared/chatCommands'
@@ -60,6 +61,8 @@ export function App() {
   const [toast, setToast] = useState<string | null>(null)
   const setTimers = (f: (cur: Record<string, Timer>) => Record<string, Timer>) => setTimersState(f)
   const ret = useReturnTimers(live, s.champions, s.champDetails, s.items)
+
+  const goldTrend = useGoldTrend(live, s.items)
 
   useEffect(() => saveLS('gold:mode', goldMode), [goldMode])
   useEffect(() => saveLS('overlay:scale', globalScale), [globalScale])
@@ -233,7 +236,7 @@ export function App() {
 
       {on('lanes') && (
         <Widget {...w('lanes')} title="Lanes" defaultPos={{ x: 240, y: 300 }}>
-          {live ? <LaneDiff live={live} /> : none}
+          {live ? <LaneDiff live={live} items={s.items} /> : none}
         </Widget>
       )}
 
@@ -252,7 +255,7 @@ export function App() {
           resizable
           className="goldw"
         >
-          {live ? <GoldDiff live={live} editMode={edit} /> : none}
+          {live ? <GoldDiff live={live} items={s.items} trend={goldTrend} editMode={edit} /> : none}
         </Widget>
       )}
     </>

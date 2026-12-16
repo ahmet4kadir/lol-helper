@@ -1,4 +1,4 @@
-import type { LivePlayer, LiveSnapshot } from '@shared/types'
+import type { ItemInfo, LivePlayer, LiveSnapshot } from '@shared/types'
 
 export const LANE_ORDER = ['TOP', 'JUNGLE', 'MIDDLE', 'BOTTOM', 'UTILITY']
 export const LANE_SHORT: Record<string, string> = { TOP: 'Top', JUNGLE: 'Jg', MIDDLE: 'Mid', BOTTOM: 'Bot', UTILITY: 'Sup' }
@@ -9,8 +9,24 @@ export interface LanePair {
   enemy?: LivePlayer
 }
 
-export function itemGold(p: LivePlayer): number {
-  return p.items.reduce((a, i) => a + i.price * i.count, 0)
+/**
+ * Full value of a player's items. Data Dragon's total price is preferred: it
+ * always includes the components, which the live API's price may not.
+ */
+export function itemGold(p: LivePlayer, items: Record<number, ItemInfo>): number {
+  return p.items.reduce((a, i) => a + (items[i.itemID]?.gold ?? i.price) * i.count, 0)
+}
+
+/** Our team's item gold minus the enemy's. */
+export function teamGoldDiff(live: LiveSnapshot, items: Record<number, ItemInfo>): number {
+  const { ally, enemy } = splitTeams(live)
+  const sum = (ps: LivePlayer[]) => ps.reduce((a, p) => a + itemGold(p, items), 0)
+  return sum(ally) - sum(enemy)
+}
+
+/** 1234 -> "+1.2k" */
+export function fmtGold(n: number): string {
+  return `${sign(n)}${Math.abs(n) >= 1000 ? `${(n / 1000).toFixed(1)}k` : n}`
 }
 
 export function mySide(live: LiveSnapshot): 'ORDER' | 'CHAOS' {
