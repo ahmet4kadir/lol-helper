@@ -1,30 +1,38 @@
-import type { AppState, LivePlayer } from '@shared/types'
-import { champIcon } from '../../hooks/useAppState'
-import { lanePairs, LANE_SHORT } from '../lanes'
-import { rankLabel, recordFor, tierClass, winRate, Traits } from '../../control/PlayerCard'
+import type { AppState } from '@shared/types'
 import { averages, playerTraits } from '@shared/playerTraits'
+import { championRate, metaRate, recentRate, seasonRate, teamRecent, type WinRecord } from '@shared/winRates'
+import { champIcon } from '../../hooks/useAppState'
+import { rankLabel, tierClass, Traits } from '../../control/PlayerCard'
+import { LANE_SHORT } from '../lanes'
+import { rosterPairs, type RosterEntry } from '../roster'
 
-/** Compact ten-player table for the loading screen: rank, win rate, record on this champion. */
+function Rate({ label, r, title }: { label: string; r: WinRecord | null; title: string }) {
+  if (!r) return null
+  return (
+    <div title={title}>
+      <span className="muted">{label} </span>
+      <b style={{ color: r.pct >= 55 ? 'var(--ok)' : r.pct < 45 ? 'var(--red)' : 'inherit' }}>{r.pct}%</b>
+      <span className="muted"> {r.games}g</span>
+    </div>
+  )
+}
+
+/** Ten-player table for the loading screen: rank and win rates for the season, the last games and this champion. */
 export function PlayersOverlay({ s }: { s: AppState }) {
-  const live = s.live!
-  const pairs = lanePairs(live)
-  const champOf = (p?: LivePlayer) =>
-    p ? Object.values(s.champions).find((c) => c.key === p.rawChampionName.replace('game_character_displayname_', '')) : undefined
+  const pairs = rosterPairs(s)
 
-  const Row = ({ p, lane }: { p?: LivePlayer; lane: string }) => {
-    if (!p) return <div className="po-row muted">-</div>
-    const c = champOf(p)
-    const prof = s.profiles[s.livePuuids[p.riotId] ?? '']
-    const rec = c ? recordFor(prof, c.id) : undefined
-    const recentWins = prof?.recent.filter((g) => g.win).length ?? 0
+  const row = (e: RosterEntry | undefined, lane: string) => {
+    if (!e) return <div className="po-row muted">-</div>
+    const { champ: c, profile: prof } = e
     const avg = prof ? averages(prof.recent) : null
-    const traits = prof ? playerTraits(prof, lane) : []
+    const meta = c ? metaRate(s.meta, c.id, lane) : null
+    const onChamp = c ? championRate(prof, c.id) : null
     return (
       <div className="po-row">
         {c ? <img src={champIcon(c.key)} alt="" /> : <span className="noimg" />}
         <div style={{ minWidth: 0 }}>
-          <div className="ellipsis" title={p.riotId}>
-            {p.riotId}
+          <div className="ellipsis" title={e.name}>
+            {e.name}
           </div>
           <div className={`rank ${tierClass(prof?.solo ?? null)}`}>
             {prof ? rankLabel(prof.solo) : '…'}
@@ -35,54 +43,53 @@ export function PlayersOverlay({ s }: { s: AppState }) {
               </span>
             )}
           </div>
-          <Traits traits={traits} max={3} />
+          {prof && <Traits traits={playerTraits(prof, lane)} max={3} />}
         </div>
         <div className="mono po-stats">
           {prof && (
             <>
-              <div title="last games">
-                {recentWins}W {prof.recent.length - recentWins}L
-              </div>
-              <div title="on this champion">
-                {rec && rec.games ? (
-                  <b style={{ color: winRate(rec.wins, rec.games - rec.wins) >= 55 ? 'var(--ok)' : winRate(rec.wins, rec.games - rec.wins) < 45 ? 'var(--red)' : 'inherit' }}>
-                    {winRate(rec.wins, rec.games - rec.wins)}% ·{rec.games}g
-                  </b>
-                ) : (
-                  <span className="muted">new on champ</span>
-                )}
-              </div>
+              <Rate label="season" r={seasonRate(prof.solo)} title="ranked solo this season" />
+              <Rate label="last" r={recentRate(prof)} title="recent games" />
+              {onChamp ? <Rate label="champ" r={onChamp} title={`recent games on ${c?.name}`} /> : <div className="muted">new on champ</div>}
             </>
+          )}
+          {meta !== null && (
+            <div className="muted" title={`${c?.name} in this lane, patch ${s.meta?.patch}`}>
+              meta {meta.toFixed(1)}%
+            </div>
           )}
         </div>
       </div>
     )
   }
 
+  const column = (side: 'ally' | 'enemy') => {
+    const team = teamRecent(pairs.map((x) => x[side]?.profile))
+    return (
+      <div className="po-col">
+        <div className="camp-head" style={{ color: side === 'ally' ? 'var(--blue)' : 'var(--red)' }}>
+          {side === 'ally' ? 'Your team' : 'Enemy team'}
+          {team && (
+            <span className="mono" title={`average recent win rate of ${team.known} players`}>
+              {' '}
+              · {team.pct}%
+            </span>
+          )}
+        </div>
+        {pairs.map((x) => (
+          <div key={x.lane} className="po-lane">
+            <span className="lane">{LANE_SHORT[x.lane]}</span>
+            {row(x[side], x.lane)}
+          </div>
+        ))}
+      </div>
+    )
+  }
+
   return (
     <div className="po">
-      <div className="po-col">
-        <div className="camp-head" style={{ color: 'var(--blue)' }}>
-          Your team
-        </div>
-        {pairs.map((x) => (
-          <div key={x.lane} className="po-lane">
-            <span className="lane">{LANE_SHORT[x.lane]}</span>
-            <Row p={x.ally} lane={x.lane} />
-          </div>
-        ))}
-      </div>
-      <div className="po-col">
-        <div className="camp-head" style={{ color: 'var(--red)' }}>
-          Enemy team
-        </div>
-        {pairs.map((x) => (
-          <div key={x.lane} className="po-lane">
-            <span className="lane">{LANE_SHORT[x.lane]}</span>
-            <Row p={x.enemy} lane={x.lane} />
-          </div>
-        ))}
-      </div>
+      {column('ally')}
+      {column('enemy')}
     </div>
   )
 }

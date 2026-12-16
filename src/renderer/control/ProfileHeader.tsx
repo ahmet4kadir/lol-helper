@@ -1,4 +1,5 @@
 import type { AppState, PlayerProfile, RankEntry } from '@shared/types'
+import { seasonRate } from '@shared/winRates'
 import { averages, playerTraits } from '@shared/playerTraits'
 import { Traits, kda, rankLabel, tierClass, winRate } from './PlayerCard'
 
@@ -13,7 +14,7 @@ export function RankBox({ title, r }: { title: string; r: RankEntry | null }) {
       <div className={`rank big-rank ${tierClass(r)}`}>{rankLabel(r)}</div>
       {r && (
         <div className="muted mono">
-          {r.wins}W {r.losses}L · {winRate(r.wins, r.losses)}%
+          {seasonRate(r) ? `${r.wins}W ${r.losses}L · ${winRate(r.wins, r.losses)}%` : `${r.wins}W`}
         </div>
       )}
     </div>

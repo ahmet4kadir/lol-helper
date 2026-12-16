@@ -35,7 +35,8 @@ Porofessor and Blitz use.
   the spell, the enemy's boots (Ionian), their level (ult rank) and an optional Cosmic Insight toggle
 - Base → lane timer: "Recall" / "At base" per enemy, travel time from base move speed + boots;
   dead enemies show respawn + travel automatically
-- Ten-player table on the loading screen: rank, recent form, record on the champion being played
+- Ten-player table from the loading screen on: rank, win rates for the season, the last games and the
+  champion being played, plus that champion's meta win rate in the lane
 
 **Players** (all through the client, no API key)
 - Teammates' rank, recent form and record on their hovered champion right in champ select
@@ -78,6 +79,7 @@ src/
   main/
     lcu/connector.ts   discovers LCU port + token (process args or lockfile), REST + WebSocket
     lcu/champSelect.ts parses /lol-champ-select/v1/session
+    lcu/gameSession.ts both teams from /lol-gameflow/v1/session while the game loads
     lcu/players.ts     Riot ID -> puuid, rank, match history, mastery via the client
     live/liveClient.ts polls https://127.0.0.1:2999/liveclientdata/allgamedata
     data/ddragon.ts    Data Dragon champions, items, runes, per-champion detail; cached on disk

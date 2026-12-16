@@ -9,6 +9,7 @@ import { loadStaticData } from './data/ddragon'
 import { loadMeta } from './stats/provider'
 import { fetchBuild } from './stats/lolalyticsBuild'
 import { champSelectAction } from './lcu/champSelectActions'
+import { parseGameSession, type RawGameSession } from './lcu/gameSession'
 import { getMatch, getProfile, resolvePuuid } from './lcu/players'
 import { mockMatch } from './mock'
 import { loadChampionDetail } from './data/ddragon'
@@ -53,6 +54,8 @@ const IN_GAME = new Set(['GameStart', 'InProgress', 'Reconnect'])
  */
 function onPhaseChange(phase: string): void {
   if (phase === 'ChampSelect') void refreshData()
+  if (IN_GAME.has(phase)) void loadGameSession()
+  else if (state.loading.length) patch({ loading: [] })
   if (controlWin && !controlWin.isDestroyed()) {
     if (phase === 'ChampSelect') {
       controlWin.show()
@@ -137,6 +140,28 @@ function loadProfile(puuid: string): void {
 /** Allies' puuids are in the champ select session even when names are hidden. */
 function loadChampSelectProfiles(): void {
   for (const p of state.champSelect?.myTeam ?? []) loadProfile(p.puuid)
+}
+
+/**
+ * Who is in the game, from the client's own session. It is filled in shortly
+ * after the phase changes, so retry until both teams are there.
+ */
+async function loadGameSession(): Promise<void> {
+  if (MOCK) return
+  for (let i = 0; i < 10 && IN_GAME.has(state.phase); i++) {
+    try {
+      const loading = parseGameSession(await lcu.request<RawGameSession>('GET', '/lol-gameflow/v1/session'))
+      if (!IN_GAME.has(state.phase)) return
+      if (loading.length > state.loading.length) {
+        patch({ loading })
+        for (const p of loading) loadProfile(p.puuid)
+      }
+      if (loading.length >= 10) return
+    } catch (e) {
+      console.warn('game session failed', (e as Error).message)
+    }
+    await new Promise((r) => setTimeout(r, 2000))
+  }
 }
 
 const liveLookups = new Set<string>()

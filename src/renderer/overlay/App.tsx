@@ -250,7 +250,7 @@ export function App() {
         </Widget>
       )}
 
-      {on('players') && live && (
+      {on('players') && (live || s.loading.length > 0) && (
         <Widget {...w('players')} title="Players" defaultPos={{ x: Math.max(0, window.innerWidth - 560), y: 300 }} className="playersw">
           <PlayersOverlay s={s} />
         </Widget>

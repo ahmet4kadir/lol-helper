@@ -308,6 +308,14 @@ export interface ChampionDetail {
   ultName: string
 }
 
+/** A player in the starting game, known from the loading screen on. */
+export interface LoadingPlayer {
+  puuid: string
+  championId: number
+  team: 'ORDER' | 'CHAOS'
+  position: string // TOP | JUNGLE | MIDDLE | BOTTOM | UTILITY | ""
+}
+
 export interface LobbyMember {
   puuid: string
   riotId: string
@@ -343,6 +351,8 @@ export interface AppState {
   profiles: Record<string, PlayerProfile>
   /** Live-game riotId -> puuid, filled once the game is visible. */
   livePuuids: Record<string, string>
+  /** Both teams of the current game from the client, available while it is still loading. */
+  loading: LoadingPlayer[]
   champDetails: Record<number, ChampionDetail>
   update: UpdateStatus
   /** The logged-in player's puuid, once the client is connected. */
@@ -373,6 +383,7 @@ export const initialAppState: AppState = {
   buildError: null,
   profiles: {},
   livePuuids: {},
+  loading: [],
   champDetails: {},
   update: { state: 'disabled', version: '' },
   mePuuid: '',

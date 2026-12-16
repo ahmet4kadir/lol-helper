@@ -1,4 +1,5 @@
 import type { ChampionInfo, ChampionRecord, PlayerProfile, PlayerTrait, RankEntry } from '@shared/types'
+import { seasonRate } from '@shared/winRates'
 import { averages, playerTraits } from '@shared/playerTraits'
 import { champIcon } from '../hooks/useAppState'
 
@@ -82,6 +83,7 @@ export function PlayerCard({
     )
   }
   const solo = profile.solo
+  const season = seasonRate(solo)
   const recentWins = profile.recent.filter((g) => g.win).length
   const rec = champion ? recordFor(profile, champion.id) : undefined
   const streak = profile.recent.slice(0, 5)
@@ -97,10 +99,10 @@ export function PlayerCard({
           </div>
           <div className={`rank ${tierClass(solo)}`}>
             {rankLabel(solo)}
-            {solo && (
+            {season && (
               <span className="muted">
                 {' '}
-                · {winRate(solo.wins, solo.losses)}% ({solo.wins + solo.losses})
+                · {season.pct}% ({season.games})
               </span>
             )}
           </div>
