@@ -52,6 +52,7 @@ const IN_GAME = new Set(['GameStart', 'InProgress', 'Reconnect'])
  * Overlay: only exists on screen while a game is running.
  */
 function onPhaseChange(phase: string): void {
+  if (phase === 'ChampSelect') void refreshData()
   if (controlWin && !controlWin.isDestroyed()) {
     if (phase === 'ChampSelect') {
       controlWin.show()
@@ -73,6 +74,14 @@ function updateOverlayVisibility(): void {
 
 // ---------- Build lookup for the local player's champion ----------
 const buildCache = new Map<string, import('@shared/types').ChampBuild>()
+const BUILD_TTL = 6 * 60 * 60 * 1000
+
+/** Cached build, unless it is old enough to be from a previous patch. */
+function cachedBuild(key: string): import('@shared/types').ChampBuild | undefined {
+  const b = buildCache.get(key)
+  return b && Date.now() - b.fetchedAt < BUILD_TTL ? b : undefined
+}
+
 let buildInflight = ''
 
 function onChampSelectChange(): void {
@@ -91,7 +100,7 @@ function onChampSelectChange(): void {
   const lane = me?.assignedPosition || metaDefaultLane(championId) || champ.roles[0] || 'middle'
   const key = `${championId}:${lane}`
   if (state.build && state.build.championId === championId && state.build.lane === lane) return
-  const cached = buildCache.get(key)
+  const cached = cachedBuild(key)
   if (cached) {
     patch({ build: cached, buildError: null })
     return
@@ -143,7 +152,7 @@ function ensureLiveBuild(snap: LiveSnapshot): void {
   const lane = ({ TOP: 'top', JUNGLE: 'jungle', MIDDLE: 'middle', BOTTOM: 'bottom', UTILITY: 'utility' } as Record<string, string>)[me.position] || metaDefaultLane(champ.id) || champ.roles[0] || 'middle'
   const key = `${champ.id}:${lane}`
   if (state.build && state.build.championId === champ.id) return
-  const cached = buildCache.get(key)
+  const cached = cachedBuild(key)
   if (cached) {
     patch({ build: cached, buildError: null })
     return
@@ -318,6 +327,22 @@ async function refreshMeta(force = false): Promise<void> {
   } catch (e) {
     patch({ metaError: (e as Error).message })
   }
+}
+
+/**
+ * The app can sit in the tray for days, so game data and meta stats are
+ * re-checked on every champ select. Both loaders return their disk cache
+ * while it is fresh, so this only hits the network after it expires.
+ */
+async function refreshData(): Promise<void> {
+  try {
+    const { champions, items, runes, version } = await loadStaticData()
+    if (version !== state.ddragonVersion) patch({ champions, items, runes, ddragonVersion: version, champDetails: {} })
+  } catch (e) {
+    console.error('Data Dragon load failed', e)
+  }
+  await refreshMeta()
+  onChampSelectChange()
 }
 
 // ---------- Mock ----------

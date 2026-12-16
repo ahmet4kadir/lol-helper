@@ -31,11 +31,29 @@ interface RawCell {
   nameVisibilityType?: string
 }
 
-function cell(c: RawCell, localCellId: number): ChampSelectPlayer {
+/**
+ * Every champion banned so far, per side. `bans` can lag behind the ban
+ * actions, so completed actions count too. Skipped bans come as 0 or -1.
+ */
+function collectBans(raw: RawChampSelectSession): { mine: number[]; theirs: number[] } {
+  const mine = new Set(raw.bans?.myTeamBans ?? [])
+  const theirs = new Set(raw.bans?.theirTeamBans ?? [])
+  const myCells = new Set((raw.myTeam ?? []).map((c) => c.cellId))
+  for (const a of (raw.actions ?? []).flat()) {
+    if (a.type !== 'ban' || !a.completed || mine.has(a.championId) || theirs.has(a.championId)) continue
+    ;(myCells.has(a.actorCellId) ? mine : theirs).add(a.championId)
+  }
+  const real = (s: Set<number>): number[] => [...s].filter((id) => id > 0)
+  return { mine: real(mine), theirs: real(theirs) }
+}
+
+/** A banned champion can no longer be played, so hovers and intents on it are dropped. */
+function cell(c: RawCell, localCellId: number, banned: Set<number>): ChampSelectPlayer {
+  const unlessBanned = (id = 0): number => (banned.has(id) ? 0 : id)
   return {
     cellId: c.cellId,
-    championId: c.championId ?? 0,
-    pickIntentId: c.championPickIntent ?? 0,
+    championId: unlessBanned(c.championId),
+    pickIntentId: unlessBanned(c.championPickIntent),
     assignedPosition: c.assignedPosition ?? '',
     summonerId: c.summonerId ?? 0,
     puuid: c.puuid ?? '',
@@ -48,14 +66,16 @@ function cell(c: RawCell, localCellId: number): ChampSelectPlayer {
 
 export function parseChampSelect(raw: RawChampSelectSession): ChampSelectState {
   const local = raw.localPlayerCellId
+  const bans = collectBans(raw)
+  const banned = new Set([...bans.mine, ...bans.theirs])
   return {
     localCellId: local,
     timerPhase: raw.timer?.phase ?? '',
     timeLeftMs: raw.timer?.adjustedTimeLeftInPhase ?? 0,
-    myTeam: (raw.myTeam ?? []).map((c) => cell(c, local)),
-    theirTeam: (raw.theirTeam ?? []).map((c) => cell(c, local)),
-    myBans: raw.bans?.myTeamBans ?? [],
-    theirBans: raw.bans?.theirTeamBans ?? [],
+    myTeam: (raw.myTeam ?? []).map((c) => cell(c, local, banned)),
+    theirTeam: (raw.theirTeam ?? []).map((c) => cell(c, local, banned)),
+    myBans: bans.mine,
+    theirBans: bans.theirs,
     myAction: myAction(raw)
   }
 }

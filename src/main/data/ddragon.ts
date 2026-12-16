@@ -20,8 +20,8 @@ export interface StaticData {
   runes: Record<number, RuneInfo>
 }
 
-/** Bump when the shape changes so stale caches are refetched. */
-const SCHEMA = 6
+/** Bump when the shape or the curated champion table changes so stale caches are refetched. */
+const SCHEMA = 7
 const ONE_DAY = 24 * 60 * 60 * 1000
 
 function cachePath(): string {
