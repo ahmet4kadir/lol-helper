@@ -23,6 +23,8 @@ Porofessor and Blitz use.
 - `Ctrl+Shift+L` toggles edit mode ↔ locked (clicks pass through to the game)
 - Objective timers (Dragon, Elder, Grubs, Herald, Baron), automatic from Live Client events
 - Jungle camp timers: click a camp when it dies, right-click to clear
+- Jungle route when you jungle: first clear ending on the side with the better gank setup, then the
+  next camps that are up and the epic monster to play around
 - Lane-by-lane level, CS and item-gold comparison, kill score
 - Gold difference widget that appears while **Tab** is held: team item-gold total
   with its three-minute trend, then lane by lane

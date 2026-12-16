@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react'
 import { useAppState } from '../hooks/useAppState'
 import { Widget } from './Widget'
 import { useVisibility } from './useVisibility'
+import { useCamps } from './useCamps'
 import { useGoldTrend } from './useGoldTrend'
 import { useReturnTimers } from './useReturnTimers'
 import { fmtTime, lanePairs } from './lanes'
 import { parseChatCommand } from '@shared/chatCommands'
 import { SUMMONER_LABEL } from '@shared/gameConstants'
 import { CampTimers } from './widgets/CampTimers'
+import { isJungler, JungleRoute } from './widgets/JungleRoute'
 import { Objectives } from './widgets/Objectives'
 import { GoldDiff } from './widgets/GoldDiff'
 import { LaneDiff } from './widgets/LaneDiff'
@@ -23,6 +25,7 @@ const WIDGETS: { id: string; title: string }[] = [
   { id: 'clock', title: 'Game' },
   { id: 'objectives', title: 'Objectives' },
   { id: 'camps', title: 'Jungle camps' },
+  { id: 'route', title: 'Jungle route (when jungling)' },
   { id: 'spells', title: 'Enemy spells & ults' },
   { id: 'base', title: 'Base → lane' },
   { id: 'deaths', title: 'Deaths (auto)' },
@@ -62,6 +65,7 @@ export function App() {
   const setTimers = (f: (cur: Record<string, Timer>) => Record<string, Timer>) => setTimersState(f)
   const ret = useReturnTimers(live, s.champions, s.champDetails, s.items)
 
+  const camps = useCamps(live?.gameTime ?? 0)
   const goldTrend = useGoldTrend(live, s.items)
 
   useEffect(() => saveLS('gold:mode', goldMode), [goldMode])
@@ -172,7 +176,13 @@ export function App() {
 
       {on('camps') && (
         <Widget {...w('camps')} title="Jungle camps" defaultPos={{ x: 24, y: 560 }} interactive>
-          <CampTimers gameTime={live?.gameTime ?? 0} />
+          <CampTimers gameTime={live?.gameTime ?? 0} gameMode={live?.gameMode ?? ''} {...camps} />
+        </Widget>
+      )}
+
+      {on('route') && live && live.mapNumber === 11 && (edit || isJungler(live)) && (
+        <Widget {...w('route')} title="Jungle route" defaultPos={{ x: 240, y: 440 }} interactive>
+          <JungleRoute live={live} champions={s.champions} kills={camps.kills} mark={camps.mark} />
         </Widget>
       )}
 

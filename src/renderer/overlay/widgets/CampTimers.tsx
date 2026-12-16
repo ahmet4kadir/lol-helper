@@ -1,56 +1,37 @@
-import { useEffect, useState } from 'react'
 import { CAMPS, type CampDef } from '@shared/gameConstants'
+import { campStatus, type CampKills } from '@shared/jungle'
 import { fmtTime } from '../lanes'
 
 /**
  * Manual jungle camp timers. Click a camp the moment it dies: the button turns
- * into a respawn countdown. Right-click clears. Before 1:30 every camp shows
- * its first spawn. State resets when a new game starts (game time goes backwards).
+ * into a respawn countdown. Right-click clears. Before a camp exists its button
+ * shows the first spawn.
  */
-export function CampTimers({ gameTime }: { gameTime: number }) {
-  const [killed, setKilled] = useState<Record<string, number>>({})
-  const [lastT, setLastT] = useState(gameTime)
-
-  useEffect(() => {
-    if (gameTime < lastT - 5) setKilled({}) // new game
-    setLastT(gameTime)
-  }, [gameTime, lastT])
-
-  const mark = (c: CampDef) => setKilled((k) => ({ ...k, [c.id]: gameTime }))
-  const clear = (c: CampDef) =>
-    setKilled((k) => {
-      const n = { ...k }
-      delete n[c.id]
-      return n
-    })
-
+export function CampTimers({
+  gameTime,
+  gameMode,
+  kills,
+  mark,
+  clear
+}: {
+  gameTime: number
+  gameMode: string
+  kills: CampKills
+  mark: (id: string) => void
+  clear: (id: string) => void
+}) {
   const render = (c: CampDef) => {
-    const t = killed[c.id]
-    let label: string
-    let cls = 'camp'
-    if (gameTime < c.firstSpawn) {
-      label = fmtTime(c.firstSpawn - gameTime)
-      cls += ' pending'
-    } else if (t !== undefined) {
-      const left = t + c.respawn - gameTime
-      if (left > 0) {
-        label = fmtTime(left)
-        cls += left <= 15 ? ' soon' : ' dead'
-      } else {
-        label = 'UP'
-        cls += ' up'
-      }
-    } else {
-      label = '-'
-    }
+    const s = campStatus(c, kills, gameTime, gameMode)
+    const label = s.state === 'pending' || s.state === 'dead' ? fmtTime(s.left) : s.state === 'up' ? 'UP' : s.state === 'waiting' ? 'dead' : '-'
+    const cls = `camp ${s.state === 'dead' && s.left <= 15 ? 'soon' : s.state === 'waiting' ? 'dead' : s.state === 'unknown' ? '' : s.state}`
     return (
       <button
         key={c.id}
         className={cls}
-        onClick={() => mark(c)}
+        onClick={() => mark(c.id)}
         onContextMenu={(e) => {
           e.preventDefault()
-          clear(c)
+          clear(c.id)
         }}
         title={`${c.label} · click = died now · right-click = clear`}
       >

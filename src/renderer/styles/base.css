@@ -493,6 +493,32 @@ button.primary {
   font-weight: 700;
 }
 
+.camp.done {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+
+.route {
+  width: 240px;
+}
+
+.route-head {
+  font-size: 12px;
+  margin-bottom: 4px;
+}
+
+.route-steps {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: 0 6px;
+}
+
+.route-call {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--gold);
+}
+
 .lanes-head {
   display: flex;
   justify-content: space-between;
