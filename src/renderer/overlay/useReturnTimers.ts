@@ -64,7 +64,7 @@ export function useReturnTimers(
         // Just respawned: start the travel leg.
         const c = champOf(p)
         const lane = laneOf(p)
-        const { travel } = travelTime(p, lane, c ? champDetails[c.id] : undefined, items, shiftFor(p, lane))
+        const { travel } = travelTime(p, lane, c ? champDetails[c.id] : undefined, items, shiftFor(p, lane), t, true)
         next[p.riotId] = { end: t + travel, total: travel }
         changed = true
       }
@@ -79,7 +79,7 @@ export function useReturnTimers(
     for (const p of live.players) {
       const lane = laneOf(p)
       const c = champOf(p)
-      const { travel } = travelTime(p, lane, c ? champDetails[c.id] : undefined, items, shiftFor(p, lane))
+      const { travel } = travelTime(p, lane, c ? champDetails[c.id] : undefined, items, shiftFor(p, lane), t, p.isDead)
       if (p.isDead) {
         const respawnIn = Math.max(0, Math.round(p.respawnTimer))
         info[p.riotId] = { laneIn: respawnIn + travel, respawnIn, dead: true, lane, progress: 0 }

@@ -21,7 +21,7 @@ Porofessor and Blitz use.
 **In game (overlay)**
 - Transparent always-on-top overlay with draggable widgets; each can be hidden/shown from a dock
 - `Ctrl+Shift+L` toggles edit mode ↔ locked (clicks pass through to the game)
-- Objective timers (Dragon, Grubs, Herald, Atakhan, Baron), automatic from Live Client events
+- Objective timers (Dragon, Elder, Grubs, Herald, Baron), automatic from Live Client events
 - Jungle camp timers: click a camp when it dies, right-click to clear
 - Lane-by-lane level and CS comparison, kill score
 - Gold difference widget that appears while **Tab** is held: team item-gold total, then lane by lane
@@ -64,6 +64,7 @@ npm install
 npm run dev        # starts the app, connects to the League client when it is running
 npm run dev:mock   # same UI with fake champ select + live game data, no League needed
 npm run typecheck
+npm test           # timer, route and gold logic
 npm run dist       # Windows installer in ./release
 ```
 

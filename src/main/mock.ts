@@ -125,8 +125,8 @@ export function mockLive(t: number): LiveSnapshot {
     ],
     events: [
       { id: 0, name: 'GameStart', time: 0 },
-      ...(t > 400 ? [{ id: 1, name: 'DragonKill', time: 400 }] : []),
-      ...(t > 540 ? [{ id: 2, name: 'HordeKill', time: 540 }] : [])
+      ...(t > 400 ? [{ id: 1, name: 'DragonKill', time: 400, DragonType: 'Earth', KillerName: 'Ally2' }] : []),
+      ...(t > 540 ? [540, 543, 546].map((time, i) => ({ id: 2 + i, name: 'HordeKill', time })) : [])
     ]
   }
 }

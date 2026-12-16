@@ -94,7 +94,7 @@ export function App() {
       if (!p) return
       if (cmd.spell === 'RECALL') {
         const c = Object.values(s.champions).find((x) => x.key === p.rawChampionName.replace('game_character_displayname_', ''))
-        const { recall, travel } = travelTime(p, cmd.lane, c ? s.champDetails[c.id] : undefined, s.items, ret.shifts[p.team][cmd.lane] ?? 0)
+        const { recall, travel } = travelTime(p, cmd.lane, c ? s.champDetails[c.id] : undefined, s.items, ret.shifts[p.team][cmd.lane] ?? 0, live.gameTime)
         ret.start(p.riotId, recall + travel)
         setToast(`${cmd.lane.toLowerCase()} back in lane in ${fmtTime(recall + travel)}`)
         setTimeout(() => setToast(null), 2500)
@@ -163,7 +163,7 @@ export function App() {
 
       {on('objectives') && (
         <Widget {...w('objectives')} title="Objectives" defaultPos={{ x: 24, y: 400 }}>
-          {live ? <Objectives gameTime={live.gameTime} events={live.events} /> : none}
+          {live ? <Objectives live={live} /> : none}
         </Widget>
       )}
 

@@ -1,5 +1,14 @@
 import type { ChampionDetail, ChampionInfo, ItemInfo, LivePlayer, LiveSnapshot } from '@shared/types'
-import { BOOTS_MS, HOMEGUARD_DECAY_SEC, HOMEGUARD_PCT, LANE_DISTANCE, RECALL_SEC } from '@shared/gameConstants'
+import {
+  BOOTS_MS,
+  HOMEGUARD_DECAY_SEC,
+  HOMEGUARD_EARLY,
+  HOMEGUARD_LATE,
+  HOMEGUARD_LATE_AT,
+  HOMEGUARD_RESPAWN,
+  LANE_DISTANCE,
+  RECALL_SEC
+} from '@shared/gameConstants'
 import { champIcon } from '../../hooks/useAppState'
 import type { ReturnInfo } from '../useReturnTimers'
 import { fmtTime, lanePairs, LANE_SHORT } from '../lanes'
@@ -22,6 +31,13 @@ export function moveSpeed(p: LivePlayer, d: ChampionDetail | undefined, items: R
   return Math.round((base + flat) * (1 + pct))
 }
 
+/** The game's soft cap: speed above 415 and 490 counts less. */
+function softCap(ms: number): number {
+  if (ms > 490) return ms * 0.5 + 230
+  if (ms > 415) return ms * 0.8 + 83
+  return ms
+}
+
 /** Seconds from "starts recalling" to "back in lane" for this enemy. */
 export function travelTime(
   p: LivePlayer,
@@ -29,19 +45,17 @@ export function travelTime(
   d: ChampionDetail | undefined,
   items: Record<number, ItemInfo>,
   /** Extra units to travel because of destroyed turrets (negative when their own turrets fell). */
-  laneShift = 0
+  laneShift = 0,
+  gameTime = 0,
+  /** Walking back after a death instead of a recall. */
+  respawned = false
 ): { recall: number; travel: number; ms: number } {
   const dist = Math.max(2000, (LANE_DISTANCE[lane] ?? LANE_DISTANCE.MIDDLE) + laneShift)
   const ms = moveSpeed(p, d, items)
-  // Homeguard: during the decay window average bonus is HOMEGUARD_PCT / 2.
-  const homeguardDist = ms * HOMEGUARD_DECAY_SEC * (1 + HOMEGUARD_PCT / 2)
-  let travel: number
-  if (dist <= homeguardDist) {
-    // Never leaves the boosted window (not realistic for any lane, but keep the math honest).
-    travel = (dist / ms) / (1 + HOMEGUARD_PCT / 2)
-  } else {
-    travel = HOMEGUARD_DECAY_SEC + (dist - homeguardDist) / ms
-  }
+  const late = gameTime >= HOMEGUARD_LATE_AT
+  const hg = late ? HOMEGUARD_LATE : respawned ? { from: HOMEGUARD_RESPAWN, to: HOMEGUARD_RESPAWN } : HOMEGUARD_EARLY
+  const first = softCap(ms * (1 + (hg.from + hg.to) / 2)) * HOMEGUARD_DECAY_SEC
+  const travel = first >= dist ? HOMEGUARD_DECAY_SEC * (dist / first) : HOMEGUARD_DECAY_SEC + (dist - first) / softCap(ms * (1 + hg.to))
   return { recall: RECALL_SEC, travel: Math.max(5, Math.round(travel)), ms }
 }
 
@@ -81,7 +95,7 @@ export function BaseTimer({
         const c = champOf(p)
         const d = c ? champDetails[c.id] : undefined
         const shift = shifts[p.team][lane] ?? 0
-        const { recall, travel, ms } = travelTime(p, lane, d, items, shift)
+        const { recall, travel, ms } = travelTime(p, lane, d, items, shift, live.gameTime)
         const r = info[p.riotId]
         return (
           <div key={p.riotId} className="base-row">
