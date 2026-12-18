@@ -161,7 +161,7 @@ test('loadout: Flash keeps its key and foreign rune pages are never touched', as
   sent.length = 0
   await assert.rejects(applyRunes(lcu([{ id: 1, name: 'Mine' }], false), build.runes, runes), /free rune page/)
   assert.equal(sent.length, 0)
-  await applyRunes(lcu([{ id: 1, name: 'Mine' }, { id: 5, name: 'LoL Helper AFK' }], false), build.runes, runes)
+  await applyRunes(lcu([{ id: 1, name: 'Mine' }, { id: 5, name: 'Scuttle AFK' }], false), build.runes, runes)
   assert.deepEqual(sent.map((x) => x[1]), ['pages/5', 'currentpage'])
   assert.deepEqual(sent[0][2].selectedPerkIds, [1, 2, 3, 4, 5, 6, 7, 7, 8])
 })

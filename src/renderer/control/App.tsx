@@ -42,7 +42,7 @@ export function App() {
   return (
     <div className="control-layout">
       <header className="topbar">
-        <h1>LoL Helper</h1>
+        <h1>Scuttle</h1>
         <nav className="tabs">
           <button className={tab === 'now' ? 'active' : ''} onClick={() => setTab('now')}>
             Now

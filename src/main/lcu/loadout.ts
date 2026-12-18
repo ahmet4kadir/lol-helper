@@ -4,7 +4,7 @@ import type { LcuConnector } from './connector'
 type Lcu = Pick<LcuConnector, 'request'>
 
 const FLASH = 4
-const PAGE_NAME = 'LoL Helper AFK'
+const PAGE_NAME = 'Scuttle AFK'
 
 /** Sets both summoner spells, leaving Flash on the key it is on now. */
 export async function applySpells(lcu: Lcu, ids: number[], current: { spell1Id: number; spell2Id: number }): Promise<void> {

@@ -598,7 +598,7 @@ function wireControl(win: BrowserWindow): void {
 
 function createTray(): void {
   tray = new Tray(trayIcon())
-  tray.setToolTip('LoL Helper')
+  tray.setToolTip('Scuttle')
   const menu = Menu.buildFromTemplate([
     { label: 'Open', click: showControl },
     { label: 'Toggle overlay edit mode', click: () => applyEditMode(!state.overlayEditMode) },

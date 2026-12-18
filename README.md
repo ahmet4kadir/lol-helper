@@ -1,4 +1,6 @@
-# LoL Helper
+# Scuttle
+
+*Formerly LoL Helper.*
 
 A League of Legends companion app: champ select insights and a movable in-game overlay.
 Built with Electron, TypeScript and React on top of Riot's **local client (LCU) API** and the
@@ -60,7 +62,7 @@ the random key in the link, which changes each time. Teammates appear by lane, n
   the enemy laner among champions you have enough mastery on. Falls back to the list while the laner
   is unknown or when nothing you play wins the matchup
 - Skips banned, taken and unowned champions, then sets spells (Flash stays on your key) and writes the
-  runes to its own "LoL Helper AFK" page; your pages are never touched, so it needs one free slot
+  runes to its own "Scuttle AFK" page; your pages are never touched, so it needs one free slot
 - Hovers for three seconds before locking; pick something else in that time and the turn is yours
 - Turns itself off when the game starts. It does not accept the ready check
 

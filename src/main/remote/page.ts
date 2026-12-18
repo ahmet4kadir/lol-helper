@@ -7,7 +7,7 @@ export const REMOTE_PAGE = String.raw`<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LoL Helper</title>
+<title>Scuttle</title>
 <style nonce="__NONCE__">
 :root { color-scheme: dark; --bg:#0b0e14; --panel:#131821; --panel2:#1a2130; --border:#243043; --text:#e6ebf2; --muted:#8a97ab; --gold:#c8aa6e; --red:#ef4444; --ok:#22c55e }
 * { box-sizing:border-box }
@@ -138,7 +138,7 @@ function drawGrid() {
 function render() {
   var v = view, cs = v.champSelect, a = cs && cs.action;
   var turn = a && cs.phase === 'BAN_PICK' && (a.type === 'ban' || a.type === 'pick');
-  $('title').textContent = v.readyCheck ? 'Match found' : turn ? (a.type === 'ban' ? 'Your ban' : 'Your pick') : cs ? 'Champ select' + (cs.lane ? ' · ' + cs.lane : '') : 'LoL Helper';
+  $('title').textContent = v.readyCheck ? 'Match found' : turn ? (a.type === 'ban' ? 'Your ban' : 'Your pick') : cs ? 'Champ select' + (cs.lane ? ' · ' + cs.lane : '') : 'Scuttle';
   $('timer').textContent = cs ? cs.secondsLeft + 's' : '';
   $('idle').hidden = !!(cs || v.readyCheck);
   $('idletext').textContent = v.connected ? 'Nothing to do right now (' + v.phase + '). Keep this page open.' : 'The League client is not running.';

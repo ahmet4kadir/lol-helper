@@ -14,7 +14,7 @@ export function createControlWindow(): BrowserWindow {
     height: 820,
     minWidth: 960,
     minHeight: 600,
-    title: 'LoL Helper',
+    title: 'Scuttle',
     backgroundColor: '#0b0e14',
     autoHideMenuBar: true,
     webPreferences: {

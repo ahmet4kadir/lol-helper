@@ -33,7 +33,7 @@ export function PhonePanel({ s }: { s: AppState }) {
         )}
         <div className="muted afk-note">
           Accept the match, ban and pick, answer swap requests and chat from the phone. Anyone with the link can do the same, so do not share it; it
-          changes every time you turn this on. If the page does not open, allow LoL Helper in the Windows Firewall prompt and allow local network access in
+          changes every time you turn this on. If the page does not open, allow Scuttle in the Windows Firewall prompt and allow local network access in
           your VPN.
         </div>
       </section>
