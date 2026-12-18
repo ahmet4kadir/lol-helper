@@ -1,12 +1,12 @@
 /**
- * Parses a chat line like "mid flash", "top r", "bot nf", "jg tp" into a timer
+ * Parses a chat line like "mid flash", "bot nf", "jg tp" into a timer
  * request. Turkish and English shorthands are both accepted. Pure function, no
  * side effects; the overlay decides which enemy and slot it maps to.
  */
 
 export interface ChatCommand {
   lane: 'TOP' | 'JUNGLE' | 'MIDDLE' | 'BOTTOM' | 'UTILITY'
-  /** Summoner spell key (SummonerFlash…), 'R' for the ultimate, or 'RECALL' for a base trip. */
+  /** Summoner spell key (SummonerFlash…) or 'RECALL' for a base trip. */
   spell: string
 }
 
@@ -61,12 +61,7 @@ const SPELLS: Record<string, string> = {
   back: 'RECALL',
   recall: 'RECALL',
   base: 'RECALL',
-  gitti: 'RECALL',
-  r: 'R',
-  ult: 'R',
-  ulti: 'R',
-  ulit: 'R',
-  ultimate: 'R'
+  gitti: 'RECALL'
 }
 
 export function parseChatCommand(text: string): ChatCommand | null {

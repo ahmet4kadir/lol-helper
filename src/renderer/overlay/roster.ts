@@ -40,7 +40,8 @@ export function rosterPairs(s: Pick<AppState, 'live' | 'loading' | 'champions' |
     players.forEach((p, i) => {
       const profile = s.profiles[p.puuid]
       const champ = s.champions[p.championId]
-      const e = { name: profile?.riotId || champ?.name || '…', champ, profile }
+      // Which names are hidden is only known once the live API lists the players; until then, champions.
+      const e = { name: (p.puuid === s.mePuuid && profile?.riotId) || champ?.name || '…', champ, profile }
       if (lanes[i] && !out[lanes[i]]) out[lanes[i]] = e
       else rest.push(e)
     })

@@ -70,15 +70,9 @@ async function fetchLatest(): Promise<StaticData> {
   const itemData = await getJson<{
     data: Record<
       string,
-      { name: string; description?: string; gold: { total: number; purchasable?: boolean }; stats?: Record<string, number>; tags?: string[]; into?: string[]; maps?: Record<string, boolean> }
+      { name: string; gold: { total: number; purchasable?: boolean }; stats?: Record<string, number>; tags?: string[]; into?: string[]; maps?: Record<string, boolean> }
     >
   }>(`${base}/item.json`)
-  // Haste is not in `stats`; the description carries "<attention>15</attention> Ability Haste".
-  const hasteOf = (desc: string, kind: 'Ability' | 'Ultimate'): number => {
-    const re = new RegExp(`<attention>(\\d+)</attention>\\s*${kind} Haste`, 'i')
-    const m = re.exec(desc)
-    return m ? Number(m[1]) : 0
-  }
   const items: Record<number, ItemInfo> = {}
   for (const [id, it] of Object.entries(itemData.data))
     items[Number(id)] = {
@@ -88,9 +82,7 @@ async function fetchLatest(): Promise<StaticData> {
       msFlat: it.stats?.FlatMovementSpeedMod ?? 0,
       msPct: it.stats?.PercentMovementSpeedMod ?? 0,
       tags: it.tags ?? [],
-      final: !(it.into && it.into.length > 0) && (it.gold?.purchasable ?? true) && (it.maps?.['11'] ?? true),
-      haste: hasteOf(it.description ?? '', 'Ability'),
-      ultHaste: hasteOf(it.description ?? '', 'Ultimate')
+      final: !(it.into && it.into.length > 0) && (it.gold?.purchasable ?? true) && (it.maps?.['11'] ?? true)
     }
 
   const runeData = await getJson<{ id: number; slots: { runes: { id: number; name: string; icon: string }[] }[] }[]>(
@@ -116,7 +108,7 @@ async function fetchLatest(): Promise<StaticData> {
   return { version, fetchedAt: Date.now(), schema: SCHEMA, champions, items, runes }
 }
 
-/** Per-champion detail (base move speed, ultimate cooldowns) fetched lazily and cached on disk. */
+/** Per-champion detail (base move speed) fetched lazily and cached on disk. */
 const detailCache = new Map<number, ChampionDetail>()
 
 export async function loadChampionDetail(version: string, champ: ChampionInfo): Promise<ChampionDetail> {
@@ -130,16 +122,13 @@ export async function loadChampionDetail(version: string, champ: ChampionInfo): 
   } catch {
     /* fetch */
   }
-  const data = await getJson<{ data: Record<string, { stats: { movespeed: number }; spells: { name: string; cooldown: number[] }[] }> }>(
+  const data = await getJson<{ data: Record<string, { stats: { movespeed: number } }> }>(
     `${DDRAGON}/cdn/${version}/data/en_US/champion/${champ.key}.json`
   )
   const c = data.data[champ.key]
-  const ult = c.spells[3]
   const detail: ChampionDetail = {
     id: champ.id,
-    moveSpeed: c.stats.movespeed,
-    ultCooldown: ult?.cooldown ?? [],
-    ultName: ult?.name ?? ''
+    moveSpeed: c.stats.movespeed
   }
   detailCache.set(champ.id, detail)
   try {

@@ -89,9 +89,6 @@ export interface ItemInfo {
   tags: string[]
   /** True for finished items (nothing builds from them). */
   final: boolean
-  /** Ability haste and ultimate-only haste, parsed from the item description. */
-  haste: number
-  ultHaste: number
 }
 
 export interface RuneInfo {
@@ -318,9 +315,6 @@ export interface PlayerProfile {
 export interface ChampionDetail {
   id: number
   moveSpeed: number
-  /** Ultimate cooldown by rank (seconds), empty when the champion has no normal ultimate. */
-  ultCooldown: number[]
-  ultName: string
 }
 
 /** A player in the starting game, known from the loading screen on. */

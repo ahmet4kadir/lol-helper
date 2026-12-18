@@ -31,15 +31,16 @@ is automated in game. The optional **AFK mode** does automate champ select; see
 - Main window hides itself when the game starts and comes back for the next champ select; the app
   lives in the tray
 
-- Enemy summoner-spell and ultimate timers: click when you see the spell, cooldown is derived from
-  the spell, the enemy's boots (Ionian), their level (ult rank) and an optional Cosmic Insight toggle
+- Enemy summoner-spell timers: click when you see the spell, cooldown is derived from the spell, the
+  enemy's boots (Ionian), their level and an optional Cosmic Insight toggle
 - Base → lane timer: "Recall" / "At base" per enemy, travel time from base move speed + boots;
   dead enemies show respawn + travel automatically
 - Ten-player table from the loading screen on: rank, win rates for the season, the last games and the
   champion being played, plus that champion's meta win rate in the lane
 
 **Players** (all through the client, no API key)
-- Teammates' rank, recent form and record on their hovered champion right in champ select
+- Teammates' rank, recent form and record on their hovered champion right in champ select. A name the
+  client hides is shown as the lane instead
 - All ten players once the game loads
 - Player lookup tab: any Riot ID → rank, last 20 games, champion records, mastery
 
@@ -125,8 +126,10 @@ Riot API.
 
 Riot permits third-party apps that read the LCU and Live Client Data APIs and draw an overlay,
 as long as they do not read game memory, inject code or automate gameplay. Features such as
-automatic enemy spell detection are deliberately out of scope for that reason; camp and spell
-timers here are started manually by the user. The keyboard listener only observes whether Tab is
+automatic enemy spell detection are deliberately out of scope for that reason. Riot's
+[League policy](https://support-developer.riotgames.com/hc/en-us/articles/22698698001939) also rules out
+tracking enemy ultimates, even by hand, and de-anonymizing players, so there is no ultimate timer and
+names the client hides stay hidden. Camp and summoner spell timers are started by the user. The keyboard listener only observes whether Tab is
 held; it never blocks, modifies or sends input.
 
 **AFK mode is the exception.** Riot does not mention automatic picks and bans by name, but its

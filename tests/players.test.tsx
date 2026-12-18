@@ -7,6 +7,8 @@ import { parseGameSession } from '../src/main/lcu/gameSession'
 import { parseChampSelect } from '../src/main/lcu/champSelect'
 import { mockProfile } from '../src/main/mock'
 import { rosterPairs } from '../src/renderer/overlay/roster'
+import { ChampSelectPanel } from '../src/renderer/control/ChampSelectPanel'
+import { parseChatCommand } from '@shared/chatCommands'
 import { PlayersOverlay } from '../src/renderer/overlay/widgets/PlayersOverlay'
 import { player, snapshot } from './helpers'
 
@@ -60,4 +62,25 @@ test('banned champions leave hovers, intents and count once', () => {
   })
   assert.deepEqual([cs.myBans, cs.theirBans], [[1], [2]])
   assert.deepEqual(cs.myTeam.map((p) => [p.championId, p.pickIntentId]), [[0, 0], [0, 0], [3, 0]])
+})
+test('a name the client hides never shows, in champ select or while loading', () => {
+  const champSelect = parseChampSelect({
+    localPlayerCellId: 0,
+    myTeam: [
+      { cellId: 0, championId: 1, puuid: 'p1', assignedPosition: 'top', nameVisibilityType: 'HIDDEN' },
+      { cellId: 1, championId: 2, puuid: 'p2', assignedPosition: 'jungle', nameVisibilityType: 'HIDDEN' },
+      { cellId: 2, championId: 3, puuid: 'p3', assignedPosition: 'middle', nameVisibilityType: 'VISIBLE' }
+    ]
+  })
+  const profiles = { p1: mockProfile('Me#TR1', 'p1'), p2: mockProfile('Secret#TR1', 'p2'), p3: mockProfile('Friend#TR1', 'p3') }
+  const html = renderToStaticMarkup(<ChampSelectPanel cs={champSelect} s={state({ champSelect, profiles, mePuuid: 'p1' })} />)
+  assert.ok(!html.includes('Secret'))
+  assert.ok(html.includes('Me#TR1') && html.includes('Friend#TR1'))
+  const loading = parseGameSession({ gameData: { teamOne: members(1), teamTwo: members(6) } })
+  assert.deepEqual(rosterPairs(state({ loading, profiles, mePuuid: 'p1' })).slice(0, 2).map((x) => x.ally?.name), ['Me#TR1', 'Champ2'])
+})
+test('ultimates cannot be timed, summoner spells still can', () => {
+  assert.equal(parseChatCommand('mid ult'), null)
+  assert.equal(parseChatCommand('top r'), null)
+  assert.deepEqual(parseChatCommand('mid flash'), { lane: 'MIDDLE', spell: 'SummonerFlash' })
 })

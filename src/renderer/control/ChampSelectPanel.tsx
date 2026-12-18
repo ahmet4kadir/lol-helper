@@ -275,6 +275,7 @@ export function ChampSelectPanel({ cs, s }: { cs: ChampSelectState; s: AppState 
               champions={champions}
               label={p.isSelf ? 'You' : `${LANE_LABEL[allyLanes[i]] ?? 'Player'}`}
               position={allyLanes[i]}
+              nameHidden={!p.isSelf && !p.nameVisible}
               compact
             />
           ))}

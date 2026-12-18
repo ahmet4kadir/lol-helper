@@ -160,9 +160,9 @@ export function Minimap({
         const c = champOf(p)
         const r = info[p.riotId]
         const down: string[] = []
-        for (const slot of ['1', '2', 'R']) {
+        for (const slot of ['1', '2']) {
           const tm = timers[`${p.riotId}:${slot}`]
-          if (tm && tm.end > t) down.push(`${slot === '1' ? 'D' : slot === '2' ? 'F' : 'R'} ${fmtTime(tm.end - t)}`)
+          if (tm && tm.end > t) down.push(`${slot === '1' ? 'D' : 'F'} ${fmtTime(tm.end - t)}`)
         }
         if (!r && down.length === 0) return null
         const pos = r ? (r.dead ? fountain : along(lane, fountain, target, r.progress)) : target

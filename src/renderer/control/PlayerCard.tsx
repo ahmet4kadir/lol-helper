@@ -59,7 +59,8 @@ export function PlayerCard({
   champions,
   label,
   compact,
-  position
+  position,
+  nameHidden
 }: {
   profile?: PlayerProfile
   champion?: ChampionInfo
@@ -68,6 +69,8 @@ export function PlayerCard({
   compact?: boolean
   /** Current lane (champ select assignedPosition or live position) for the off-role check. */
   position?: string
+  /** The client hides this player's name, so show `label` instead. */
+  nameHidden?: boolean
 }) {
   if (!profile) {
     return (
@@ -82,6 +85,7 @@ export function PlayerCard({
       </div>
     )
   }
+  const name = nameHidden ? label : profile.riotId || label
   const solo = profile.solo
   const season = seasonRate(solo)
   const recentWins = profile.recent.filter((g) => g.win).length
@@ -94,8 +98,8 @@ export function PlayerCard({
       <div className="pcard-head">
         {champion ? <img src={champIcon(champion.key)} alt="" /> : <span className="noimg" />}
         <div style={{ minWidth: 0 }}>
-          <div className="name ellipsis" title={profile.riotId}>
-            {profile.riotId || label} <span className="muted">· {profile.level}</span>
+          <div className="name ellipsis" title={name}>
+            {name} <span className="muted">· {profile.level}</span>
           </div>
           <div className={`rank ${tierClass(solo)}`}>
             {rankLabel(solo)}

@@ -13,7 +13,7 @@ import { isJungler, JungleRoute } from './widgets/JungleRoute'
 import { Objectives } from './widgets/Objectives'
 import { GoldDiff } from './widgets/GoldDiff'
 import { LaneDiff } from './widgets/LaneDiff'
-import { SpellTimers, spellCooldown, ultCooldown, type Timer } from './widgets/SpellTimers'
+import { SpellTimers, spellCooldown, type Timer } from './widgets/SpellTimers'
 import { BaseTimer, travelTime } from './widgets/BaseTimer'
 import { PlayersOverlay } from './widgets/PlayersOverlay'
 import { Deaths } from './widgets/Deaths'
@@ -26,7 +26,7 @@ const WIDGETS: { id: string; title: string }[] = [
   { id: 'objectives', title: 'Objectives' },
   { id: 'camps', title: 'Jungle camps' },
   { id: 'route', title: 'Jungle route (when jungling)' },
-  { id: 'spells', title: 'Enemy spells & ults' },
+  { id: 'spells', title: 'Enemy summoner spells' },
   { id: 'base', title: 'Base → lane' },
   { id: 'deaths', title: 'Deaths (auto)' },
   { id: 'minimap', title: 'Minimap markers' },
@@ -72,23 +72,14 @@ export function App() {
   useEffect(() => saveLS('overlay:scale', globalScale), [globalScale])
 
   /** Start (or restart) a timer for an enemy's spell slot, with a short on-screen note. */
-  const startSpell = (p: import('@shared/types').LivePlayer, slot: '1' | '2' | 'R', lane: string) => {
+  const startSpell = (p: import('@shared/types').LivePlayer, slot: '1' | '2', lane: string) => {
     if (!live) return
     const t = live.gameTime
-    let cd: number
-    let label: string
-    if (slot === 'R') {
-      const c = Object.values(s.champions).find((x) => x.key === p.rawChampionName.replace('game_character_displayname_', ''))
-      cd = ultCooldown(p, c ? s.champDetails[c.id] : undefined, s.items)
-      label = 'ult'
-    } else {
-      const key = slot === '1' ? p.spell1Key : p.spell2Key
-      cd = spellCooldown(key, p, false)
-      label = SUMMONER_LABEL[key] ?? key
-    }
+    const key = slot === '1' ? p.spell1Key : p.spell2Key
+    const cd = spellCooldown(key, p, false)
     if (cd <= 0) return
     setTimersState((cur) => ({ ...cur, [`${p.riotId}:${slot}`]: { end: t + cd, total: cd } }))
-    setToast(`${lane.toLowerCase()} ${label}: ${fmtTime(cd)}`)
+    setToast(`${lane.toLowerCase()} ${SUMMONER_LABEL[key] ?? key}: ${fmtTime(cd)}`)
     setTimeout(() => setToast(null), 2500)
   }
 
@@ -107,7 +98,7 @@ export function App() {
         setTimeout(() => setToast(null), 2500)
         return
       }
-      const slot: '1' | '2' | 'R' | '' = cmd.spell === 'R' ? 'R' : p.spell1Key === cmd.spell ? '1' : p.spell2Key === cmd.spell ? '2' : ''
+      const slot: '1' | '2' | '' = p.spell1Key === cmd.spell ? '1' : p.spell2Key === cmd.spell ? '2' : ''
       if (slot) startSpell(p, slot, cmd.lane)
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -187,8 +178,8 @@ export function App() {
       )}
 
       {on('spells') && (
-        <Widget {...w('spells')} title="Enemy spells & ults" defaultPos={{ x: 420, y: 300 }} interactive>
-          {live ? <SpellTimers live={live} champions={s.champions} champDetails={s.champDetails} items={s.items} version={s.ddragonVersion} timers={timers} setTimers={setTimers} /> : none}
+        <Widget {...w('spells')} title="Enemy summoner spells" defaultPos={{ x: 420, y: 300 }} interactive>
+          {live ? <SpellTimers live={live} champions={s.champions} version={s.ddragonVersion} timers={timers} setTimers={setTimers} /> : none}
         </Widget>
       )}
 
