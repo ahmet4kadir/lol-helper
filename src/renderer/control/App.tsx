@@ -3,6 +3,7 @@ import { useAppState } from '../hooks/useAppState'
 import { ChampSelectPanel } from './ChampSelectPanel'
 import { LivePanel } from './LivePanel'
 import { LookupPanel } from './LookupPanel'
+import { AfkPanel } from './AfkPanel'
 import { HomePanel } from './HomePanel'
 
 function Pill({ on, label }: { on: boolean; label: string }) {
@@ -13,7 +14,7 @@ function Pill({ on, label }: { on: boolean; label: string }) {
   )
 }
 
-type Tab = 'now' | 'lookup'
+type Tab = 'now' | 'lookup' | 'afk'
 
 function UpdatePill({ s }: { s: ReturnType<typeof useAppState> }) {
   const u = s.update
@@ -48,10 +49,14 @@ export function App() {
           <button className={tab === 'lookup' ? 'active' : ''} onClick={() => setTab('lookup')}>
             Player lookup
           </button>
+          <button className={tab === 'afk' ? 'active' : ''} onClick={() => setTab('afk')}>
+            AFK mode
+          </button>
         </nav>
         <Pill on={s.lcuConnected} label={s.lcuConnected ? 'Client' : 'No client'} />
         <Pill on={s.liveConnected} label={s.liveConnected ? 'In game' : 'No game'} />
         <span className="pill">{s.phase}</span>
+        {s.afk.enabled && <span className="chip act">AFK mode on</span>}
         {s.mock && <span className="pill">MOCK</span>}
         {!s.keyHookAvailable && !s.mock && (
           <span className="pill" title="uiohook-napi failed to load; Tab-held gold widget will stay visible instead">
@@ -68,6 +73,8 @@ export function App() {
       <main className="content">
         {tab === 'lookup' ? (
           <LookupPanel s={s} />
+        ) : tab === 'afk' ? (
+          <AfkPanel s={s} />
         ) : s.champSelect ? (
           <ChampSelectPanel cs={s.champSelect} s={s} />
         ) : s.live ? (

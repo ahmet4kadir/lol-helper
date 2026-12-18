@@ -1,4 +1,4 @@
-import type { ChampionInfo, DamageType } from './types'
+import type { ChampLaneStats, ChampionInfo, DamageType, MetaStats } from './types'
 import { CHAMPION_META } from './championMeta'
 
 export const LANES = ['top', 'jungle', 'middle', 'bottom', 'utility'] as const
@@ -38,6 +38,18 @@ export function rolesOf(key: string, tags: string[]): string[] {
 export function compTagsOf(key: string): string[] {
   return CHAMPION_META[key]?.t ?? []
 }
+
+/** Lane priorities from real lane-share data when meta stats are loaded, instead of the curated table. */
+export function withMetaRoles(c: ChampionInfo | undefined, meta: MetaStats | null): ChampionInfo | undefined {
+  if (!c || !meta) return c
+  const shares = LANES.map((lane) => ({ lane, pct: meta.byLane[lane]?.find((r) => r.championId === c.id)?.lanePct ?? 0 }))
+    .filter((x) => x.pct >= 5)
+    .sort((a, b) => b.pct - a.pct)
+  return shares.length ? { ...c, roles: shares.map((x) => x.lane) } : c
+}
+
+/** How much a champion is worth banning: wins a lot and shows up a lot. */
+export const metaStrength = (r: ChampLaneStats): number => (r.winRate - 50) * r.pickRate
 
 // ---------------------------------------------------------------------------
 

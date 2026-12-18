@@ -1972,3 +1972,53 @@ button.primary {
   background: rgba(11, 14, 20, 0.85);
   border-color: var(--border);
 }
+
+/* ---------- AFK mode ---------- */
+.afk {
+  display: grid;
+  gap: 12px;
+  max-width: 760px;
+}
+
+.afk-row,
+.afk-slots,
+.afk-slots label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.afk-slots {
+  flex-wrap: wrap;
+}
+
+.afk-row + .afk-slots {
+  margin-top: 10px;
+}
+
+.afk-note {
+  margin: 10px 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.afk-slots img,
+.afk-slots .noimg {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+}
+
+.afk select,
+.afk input {
+  font: inherit;
+  padding: 6px 8px;
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+}
+
+.afk input {
+  width: 110px;
+}

@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
+import type { AfkConfig } from '@shared/afk'
 import { IPC, type AppState, type MatchDetail } from '@shared/types'
 
 const api = {
@@ -13,6 +14,8 @@ const api = {
   openControl: (): void => ipcRenderer.send(IPC.openControl),
   sendChampSelectChat: (body: string): Promise<{ ok: boolean; error?: string }> =>
     ipcRenderer.invoke(IPC.sendChampSelectChat, body),
+  setAfkEnabled: (on: boolean): void => ipcRenderer.send(IPC.setAfkEnabled, on),
+  setAfkConfig: (config: AfkConfig): void => ipcRenderer.send(IPC.setAfkConfig, config),
   refreshMeta: (): void => ipcRenderer.send(IPC.refreshMeta),
   champSelectAction: (championId: number, lock: boolean): Promise<{ ok: boolean; type?: string; error?: string }> =>
     ipcRenderer.invoke(IPC.champSelectAction, championId, lock),

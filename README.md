@@ -2,9 +2,9 @@
 
 A League of Legends companion app: champ select insights and a movable in-game overlay.
 Built with Electron, TypeScript and React on top of Riot's **local client (LCU) API** and the
-official **Live Client Data API**. Nothing is injected into the game, no memory is read and no
-input is automated; the app only consumes the same read-only endpoints that tools like
-Porofessor and Blitz use.
+official **Live Client Data API**. Nothing is injected into the game, no memory is read and nothing
+is automated in game. The optional **AFK mode** does automate champ select; see
+[Is this allowed?](#is-this-allowed) before using it.
 
 ## Features
 
@@ -47,6 +47,16 @@ Porofessor and Blitz use.
 Per-champion build (start, core, situational items with win rates, runes, spells, skill order) for
 the champion you hover.
 
+**AFK mode** (off by default, in its own tab): plays your champ select turns while you are away.
+- Bans from your list, else the strongest champion in your lane; never a teammate's hover
+- Picks the first available of up to three champions, or **counter pick**: the best lane win rate into
+  the enemy laner among champions you have enough mastery on. Falls back to the list while the laner
+  is unknown or when nothing you play wins the matchup
+- Skips banned, taken and unowned champions, then sets spells (Flash stays on your key) and writes the
+  runes to its own "LoL Helper AFK" page; your pages are never touched, so it needs one free slot
+- Hovers for three seconds before locking; pick something else in that time and the turn is yours
+- Turns itself off when the game starts. It does not accept the ready check
+
 ### Meta stats source
 
 Riot does not publish win rates. `src/main/stats/` wraps community sites' unofficial endpoints
@@ -68,7 +78,7 @@ npm install
 npm run dev        # starts the app, connects to the League client when it is running
 npm run dev:mock   # same UI with fake champ select + live game data, no League needed
 npm run typecheck
-npm test           # timer, route and gold logic
+npm test           # timer, route, gold and AFK mode logic
 npm run dist       # Windows installer in ./release
 ```
 
@@ -81,9 +91,10 @@ src/
     lcu/champSelect.ts parses /lol-champ-select/v1/session
     lcu/gameSession.ts both teams from /lol-gameflow/v1/session while the game loads
     lcu/players.ts     Riot ID -> puuid, rank, match history, mastery via the client
+    lcu/afkPilot.ts    AFK mode: plays ban/pick turns; lcu/loadout.ts sets spells and runes
     live/liveClient.ts polls https://127.0.0.1:2999/liveclientdata/allgamedata
     data/ddragon.ts    Data Dragon champions, items, runes, per-champion detail; cached on disk
-    stats/             Lolalytics tier list + builds decoded from page state (unofficial, pluggable)
+    stats/             Lolalytics tier list, builds and matchups decoded from page state (unofficial, pluggable)
     input/keyHook.ts   read-only global key listener (Tab held) via uiohook-napi
     windows.ts         control window + transparent overlay window
     index.ts           state machine; pushes a single AppState to all windows over IPC
@@ -110,6 +121,12 @@ as long as they do not read game memory, inject code or automate gameplay. Featu
 automatic enemy spell detection are deliberately out of scope for that reason; camp and spell
 timers here are started manually by the user. The keyboard listener only observes whether Tab is
 held; it never blocks, modifies or sends input.
+
+**AFK mode is the exception.** Riot does not mention automatic picks and bans by name, but its
+[third-party rules](https://support.riotgames.com/en-us/riot/events/third-party-applications) list
+"taking actions on your behalf" as not allowed, and its
+[developer policy](https://developer.riotgames.com/policies/general) says products should not remove
+game decisions. Penalties go up to permanent suspension. Leave it off if you do not accept that risk.
 
 ## License
 

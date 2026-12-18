@@ -8,12 +8,15 @@ import { LiveClient } from './live/liveClient'
 import { loadStaticData } from './data/ddragon'
 import { loadMeta } from './stats/provider'
 import { fetchBuild } from './stats/lolalyticsBuild'
+import { fetchCounters } from './stats/lolalyticsCounters'
 import { champSelectAction } from './lcu/champSelectActions'
+import { AfkPilot } from './lcu/afkPilot'
 import { parseGameSession, type RawGameSession } from './lcu/gameSession'
 import { getMatch, getProfile, resolvePuuid } from './lcu/players'
 import { mockMatch } from './mock'
 import { loadChampionDetail } from './data/ddragon'
 import type { LiveSnapshot, LobbyMember, PlayerProfile } from '@shared/types'
+import { sanitizeAfkConfig, type AfkConfig } from '@shared/afk'
 import { KeyHook } from './input/keyHook'
 import { createControlWindow, createOverlayWindow, setOverlayEditMode, setOverlayIgnoreMouse } from './windows'
 import { trayIcon } from './trayIcon'
@@ -43,7 +46,10 @@ function patch(p: Partial<AppState>): void {
   state = { ...state, ...p }
   broadcast()
   if (p.phase && p.phase !== prevPhase) onPhaseChange(p.phase)
-  if ('champSelect' in p && p.champSelect !== prevCs) onChampSelectChange()
+  if ('champSelect' in p && p.champSelect !== prevCs) {
+    onChampSelectChange()
+    afkPilot.tick()
+  }
 }
 
 const IN_GAME = new Set(['GameStart', 'InProgress', 'Reconnect'])
@@ -54,6 +60,8 @@ const IN_GAME = new Set(['GameStart', 'InProgress', 'Reconnect'])
  */
 function onPhaseChange(phase: string): void {
   if (phase === 'ChampSelect') void refreshData()
+  // From here on the player has to be there, so AFK mode never carries over to the next game.
+  if (IN_GAME.has(phase)) setAfkEnabled(false)
   if (IN_GAME.has(phase)) void loadGameSession()
   else if (state.loading.length) patch({ loading: [] })
   if (controlWin && !controlWin.isDestroyed()) {
@@ -319,6 +327,32 @@ lcu.on('event', (ev: { uri: string; eventType: string; data: unknown }) => {
   }
 })
 
+// ---------- AFK mode ----------
+const afkPilot = new AfkPilot({
+  lcu,
+  getState: () => state,
+  fetchCounters,
+  fetchBuild: async (champ, lane) => {
+    const key = `${champ.id}:${lane}`
+    const build = cachedBuild(key) ?? (await fetchBuild(champ, lane))
+    buildCache.set(key, build)
+    return build
+  },
+  defaultLane: metaDefaultLane,
+  log: afkLog
+})
+
+function afkLog(text: string): void {
+  patch({ afk: { ...state.afk, log: [...state.afk.log, { at: Date.now(), text }].slice(-50) } })
+}
+
+function setAfkEnabled(enabled: boolean): void {
+  if (enabled === state.afk.enabled) return
+  patch({ afk: { ...state.afk, enabled } })
+  afkLog(enabled ? 'AFK mode on' : 'AFK mode off')
+  afkPilot.tick()
+}
+
 // ---------- Live Client (in-game) ----------
 const live = new LiveClient()
 live.on('connected', () => {
@@ -418,6 +452,12 @@ ipcMain.handle(IPC.sendChampSelectChat, async (_e, body: string) => {
     return { ok: false, error: (e as Error).message }
   }
 })
+ipcMain.on(IPC.setAfkEnabled, (_e, on: boolean) => setAfkEnabled(on === true))
+ipcMain.on(IPC.setAfkConfig, (_e, raw: unknown) => {
+  const config = sanitizeAfkConfig(raw)
+  patch({ afk: { ...state.afk, config } })
+  saveSettings({ afk: config })
+})
 ipcMain.on(IPC.refreshMeta, () => void refreshMeta(true))
 ipcMain.on(IPC.installUpdate, () => void installUpdate())
 
@@ -485,6 +525,8 @@ function applyEditMode(edit: boolean): void {
 // ---------- tiny persisted settings ----------
 interface Settings {
   overlayEditMode?: boolean
+  /** Only the preferences; whether AFK mode is on is never remembered. */
+  afk?: AfkConfig
 }
 function settingsPath(): string {
   return join(app.getPath('userData'), 'settings.json')
@@ -553,6 +595,7 @@ app.whenReady().then(async () => {
   overlayWin.hide() // shown by updateOverlayVisibility() once a game is running
   // Locked (click-through) by default; Ctrl+Shift+L or the main window unlocks for layout.
   applyEditMode(loadSettings().overlayEditMode ?? false)
+  patch({ afk: { ...state.afk, config: sanitizeAfkConfig(loadSettings().afk) } })
   createTray()
 
   // Ctrl+Shift+L toggles overlay edit/locked mode from inside the game.

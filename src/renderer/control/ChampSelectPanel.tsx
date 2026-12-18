@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
-import type { AppState, ChampLaneStats, ChampSelectPlayer, ChampSelectState, ChampionInfo, MetaStats } from '@shared/types'
-import { analyzeTeam, buildAdvice, compositionChatLine, inferLanes, pickAdvice, LANE_LABEL, LANES } from '@shared/analysis'
+import type { AppState, ChampLaneStats, ChampSelectPlayer, ChampSelectState, ChampionInfo } from '@shared/types'
+import { analyzeTeam, buildAdvice, compositionChatLine, inferLanes, metaStrength, pickAdvice, withMetaRoles, LANE_LABEL, LANES } from '@shared/analysis'
 import { champIcon } from '../hooks/useAppState'
 import { BuildPanel } from './BuildPanel'
 import { PlayerCard } from './PlayerCard'
@@ -162,20 +162,8 @@ export function ChampSelectPanel({ cs, s }: { cs: ChampSelectState; s: AppState 
   const [sent, setSent] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
 
-  // When meta stats are loaded, lane priorities come from real lane-share data
-  // instead of the curated table.
-  const withMetaRoles = (c?: ChampionInfo): ChampionInfo | undefined => {
-    if (!c || !meta) return c
-    const shares = LANES.map((lane) => ({
-      lane,
-      pct: meta.byLane[lane]?.find((r) => r.championId === c.id)?.lanePct ?? 0
-    }))
-      .filter((x) => x.pct >= 5)
-      .sort((a, b) => b.pct - a.pct)
-    return shares.length ? { ...c, roles: shares.map((x) => x.lane) } : c
-  }
-  const myChamps = cs.myTeam.map((p) => withMetaRoles(champions[p.championId]))
-  const theirChamps = cs.theirTeam.map((p) => withMetaRoles(champions[p.championId]))
+  const myChamps = cs.myTeam.map((p) => withMetaRoles(champions[p.championId], meta))
+  const theirChamps = cs.theirTeam.map((p) => withMetaRoles(champions[p.championId], meta))
   const me = cs.myTeam.find((p) => p.isSelf)
   const myLane = me?.assignedPosition ?? ''
   const myChamp = champions[me?.championId || me?.pickIntentId || 0]
@@ -213,16 +201,15 @@ export function ChampSelectPanel({ cs, s }: { cs: ChampSelectState; s: AppState 
         return true
       })
       .slice(0, 8)
-    const strength = (r: ChampLaneStats) => (r.winRate - 50) * r.pickRate
     // Bans in your own lane: what you least want to face.
-    const laneBanRows = [...laneRows].sort((x, y) => strength(y) - strength(x)).slice(0, 6)
+    const laneBanRows = [...laneRows].sort((x, y) => metaStrength(y) - metaStrength(x)).slice(0, 6)
     // Bans overall.
     const all: ChampLaneStats[] = []
     for (const l of LANES) for (const r of meta.byLane[l] ?? []) all.push(r)
     const seen = new Set<number>()
     const banRows = all
       .filter((r) => !taken.has(r.championId) && r.pickRate >= 2)
-      .sort((x, y) => strength(y) - strength(x))
+      .sort((x, y) => metaStrength(y) - metaStrength(x))
       .filter((r) => (seen.has(r.championId) ? false : (seen.add(r.championId), true)))
       .slice(0, 6)
     return { pickRows, laneBanRows, banRows }

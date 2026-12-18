@@ -1,5 +1,7 @@
 // Types shared between main, preload and renderer.
 
+import { DEFAULT_AFK_CONFIG, type AfkState } from './afk'
+
 export type GameflowPhase =
   | 'None'
   | 'Lobby'
@@ -359,6 +361,7 @@ export interface AppState {
   mePuuid: string
   /** Current lobby members (including you) while in a lobby, else empty. */
   lobby: LobbyMember[]
+  afk: AfkState
   overlayEditMode: boolean
   /** True while the scoreboard key (Tab) is held in game. */
   tabHeld: boolean
@@ -388,6 +391,7 @@ export const initialAppState: AppState = {
   update: { state: 'disabled', version: '' },
   mePuuid: '',
   lobby: [],
+  afk: { enabled: false, config: DEFAULT_AFK_CONFIG, log: [] },
   overlayEditMode: true,
   tabHeld: false,
   keyHookAvailable: false,
@@ -407,6 +411,8 @@ export const IPC = {
   sendChampSelectChat: 'champselect:chat',
   /** renderer -> main (invoke): hover or lock a champion for the current ban/pick action. */
   champSelectAction: 'champselect:action',
+  setAfkEnabled: 'afk:enable',
+  setAfkConfig: 'afk:config',
   refreshMeta: 'meta:refresh',
   /** renderer -> main (invoke): look a player up by "Name#TAG"; result lands in state.profiles. */
   lookupPlayer: 'player:lookup',
