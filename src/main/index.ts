@@ -1,5 +1,6 @@
 import { app, BrowserWindow, globalShortcut, ipcMain, Menu, Tray } from 'electron'
 import { readFileSync, writeFileSync } from 'fs'
+import { networkInterfaces } from 'os'
 import { join } from 'path'
 import { LcuConnector } from './lcu/connector'
 import { parseChampSelect, type RawChampSelectSession } from './lcu/champSelect'
@@ -11,6 +12,8 @@ import { fetchBuild } from './stats/lolalyticsBuild'
 import { fetchCounters } from './stats/lolalyticsCounters'
 import { champSelectAction } from './lcu/champSelectActions'
 import { AfkPilot } from './lcu/afkPilot'
+import { RemoteCommands } from './remote/commands'
+import { REMOTE_PORT, RemoteServer, lanAddress } from './remote/server'
 import { parseGameSession, type RawGameSession } from './lcu/gameSession'
 import { getMatch, getProfile, resolvePuuid } from './lcu/players'
 import { mockMatch } from './mock'
@@ -353,6 +356,33 @@ function setAfkEnabled(enabled: boolean): void {
   afkPilot.tick()
 }
 
+// ---------- Phone control ----------
+const remote = new RemoteServer(
+  new RemoteCommands({
+    lcu,
+    getState: () => state,
+    applyLoadout: (id) => afkPilot.loadout(id),
+    onManualAction: () => setAfkEnabled(false)
+  }),
+  () => state.champions
+)
+
+async function setRemote(on: boolean): Promise<void> {
+  if (!on) {
+    await remote.stop()
+    patch({ remote: { on: false, url: '', error: '' } })
+    return
+  }
+  try {
+    const host = lanAddress(networkInterfaces())
+    if (!host) throw new Error('No home network found. Connect this computer to your router first.')
+    patch({ remote: { on: true, url: await remote.start(host), error: '' } })
+  } catch (e) {
+    const inUse = (e as NodeJS.ErrnoException).code === 'EADDRINUSE'
+    patch({ remote: { on: false, url: '', error: inUse ? `Port ${REMOTE_PORT} is used by another program.` : (e as Error).message } })
+  }
+}
+
 // ---------- Live Client (in-game) ----------
 const live = new LiveClient()
 live.on('connected', () => {
@@ -458,6 +488,7 @@ ipcMain.on(IPC.setAfkConfig, (_e, raw: unknown) => {
   patch({ afk: { ...state.afk, config } })
   saveSettings({ afk: config })
 })
+ipcMain.on(IPC.setRemote, (_e, on: boolean) => void setRemote(on === true))
 ipcMain.on(IPC.refreshMeta, () => void refreshMeta(true))
 ipcMain.on(IPC.installUpdate, () => void installUpdate())
 
@@ -624,6 +655,7 @@ app.whenReady().then(async () => {
 
 app.on('before-quit', () => {
   quitting = true
+  void remote.stop()
   keys.stop()
   globalShortcut.unregisterAll()
   lcu.stop()

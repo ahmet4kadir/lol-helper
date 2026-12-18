@@ -1,4 +1,4 @@
-import type { ChampSelectPlayer, ChampSelectState } from '@shared/types'
+import type { ChampSelectPlayer, ChampSelectState, ChampSelectSwap, SwapKind } from '@shared/types'
 
 /** Raw shape of /lol-champ-select/v1/session (only the fields we use). */
 export interface RawChampSelectSession {
@@ -8,6 +8,15 @@ export interface RawChampSelectSession {
   theirTeam?: RawCell[]
   bans?: { myTeamBans?: number[]; theirTeamBans?: number[] }
   actions?: RawAction[][]
+  trades?: RawSwap[]
+  pickOrderSwaps?: RawSwap[]
+  positionSwaps?: RawSwap[]
+}
+
+interface RawSwap {
+  id: number
+  cellId: number
+  state: string
 }
 
 export interface RawAction {
@@ -29,6 +38,7 @@ interface RawCell {
   spell1Id?: number
   spell2Id?: number
   nameVisibilityType?: string
+  obfuscatedSummonerId?: number
 }
 
 /**
@@ -60,7 +70,8 @@ function cell(c: RawCell, localCellId: number, banned: Set<number>): ChampSelect
     spell1Id: c.spell1Id ?? 0,
     spell2Id: c.spell2Id ?? 0,
     isSelf: c.cellId === localCellId,
-    nameVisible: c.nameVisibilityType !== 'HIDDEN'
+    nameVisible: c.nameVisibilityType !== 'HIDDEN',
+    obfuscatedSummonerId: c.obfuscatedSummonerId ?? 0
   }
 }
 
@@ -76,9 +87,12 @@ export function parseChampSelect(raw: RawChampSelectSession): ChampSelectState {
     theirTeam: (raw.theirTeam ?? []).map((c) => cell(c, local, banned)),
     myBans: bans.mine,
     theirBans: bans.theirs,
-    myAction: myAction(raw)
+    myAction: myAction(raw),
+    swaps: [...swaps('champion', raw.trades), ...swaps('pick-order', raw.pickOrderSwaps), ...swaps('position', raw.positionSwaps)]
   }
 }
+
+const swaps = (kind: SwapKind, raw: RawSwap[] = []): ChampSelectSwap[] => raw.map(({ id, cellId, state }) => ({ kind, id, cellId, state }))
 
 function myAction(raw: RawChampSelectSession): ChampSelectState['myAction'] {
   const a = (raw.actions ?? []).flat().find((x) => x.actorCellId === raw.localPlayerCellId && x.isInProgress && !x.completed)

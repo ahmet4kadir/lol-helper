@@ -4,6 +4,7 @@ import { ChampSelectPanel } from './ChampSelectPanel'
 import { LivePanel } from './LivePanel'
 import { LookupPanel } from './LookupPanel'
 import { AfkPanel } from './AfkPanel'
+import { PhonePanel } from './PhonePanel'
 import { HomePanel } from './HomePanel'
 
 function Pill({ on, label }: { on: boolean; label: string }) {
@@ -14,7 +15,7 @@ function Pill({ on, label }: { on: boolean; label: string }) {
   )
 }
 
-type Tab = 'now' | 'lookup' | 'afk'
+type Tab = 'now' | 'lookup' | 'phone' | 'afk'
 
 function UpdatePill({ s }: { s: ReturnType<typeof useAppState> }) {
   const u = s.update
@@ -49,6 +50,9 @@ export function App() {
           <button className={tab === 'lookup' ? 'active' : ''} onClick={() => setTab('lookup')}>
             Player lookup
           </button>
+          <button className={tab === 'phone' ? 'active' : ''} onClick={() => setTab('phone')}>
+            Phone
+          </button>
           <button className={tab === 'afk' ? 'active' : ''} onClick={() => setTab('afk')}>
             AFK mode
           </button>
@@ -73,6 +77,8 @@ export function App() {
       <main className="content">
         {tab === 'lookup' ? (
           <LookupPanel s={s} />
+        ) : tab === 'phone' ? (
+          <PhonePanel s={s} />
         ) : tab === 'afk' ? (
           <AfkPanel s={s} />
         ) : s.champSelect ? (

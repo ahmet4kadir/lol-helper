@@ -141,19 +141,25 @@ export class AfkPilot {
     return this.mastery
   }
 
-  private async loadout(championId: number, enabled: () => boolean): Promise<void> {
-    const { getState, log, lcu } = this.d
+  /** Sets the build's spells and runes for a locked champion. Returns what happened, which is also logged. */
+  async loadout(championId: number, enabled: () => boolean = () => true): Promise<string[]> {
+    const { getState, lcu } = this.d
+    const done: string[] = []
+    const log = (text: string): void => {
+      done.push(text)
+      this.d.log(text)
+    }
     const s = getState()
     const champ = s.champions[championId]
     const me = s.champSelect?.myTeam.find((p) => p.isSelf)
-    if (!champ || !me) return
+    if (!champ || !me) return done
     const lane = me.assignedPosition || this.d.defaultLane(championId) || champ.roles[0] || 'middle'
     let build: ChampBuild
     try {
       build = await this.d.fetchBuild(champ, lane).catch(() => this.d.fetchBuild(champ, lane))
     } catch (e) {
       log(`Spells and runes not set, no build data: ${message(e)}`)
-      return
+      return done
     }
     const step = async (label: string, run: () => Promise<void>): Promise<void> => {
       if (!enabled()) return
@@ -164,5 +170,6 @@ export class AfkPilot {
     }
     await step('Summoner spells', () => applySpells(lcu, build.summoners.ids, me))
     await step('Runes', () => applyRunes(lcu, build.runes, s.runes))
+    return done
   }
 }

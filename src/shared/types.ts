@@ -42,6 +42,8 @@ export interface ChampSelectPlayer {
   spell2Id: number
   isSelf: boolean
   nameVisible: boolean
+  /** Stands in for the real id in chat while names are hidden. */
+  obfuscatedSummonerId?: number
 }
 
 export interface ChampSelectAction {
@@ -50,6 +52,16 @@ export interface ChampSelectAction {
   championId: number
   completed: boolean
   isInProgress: boolean
+}
+
+export type SwapKind = 'champion' | 'pick-order' | 'position'
+
+/** A possible or requested swap with the teammate in `cellId`. */
+export interface ChampSelectSwap {
+  kind: SwapKind
+  id: number
+  cellId: number
+  state: string // AVAILABLE | RECEIVED | SENT | BUSY | ...
 }
 
 export interface ChampSelectState {
@@ -62,6 +74,7 @@ export interface ChampSelectState {
   theirBans: number[]
   /** The local player's action that is currently in progress (ban or pick), if any. */
   myAction: ChampSelectAction | null
+  swaps?: ChampSelectSwap[]
 }
 
 export interface ItemInfo {
@@ -362,6 +375,8 @@ export interface AppState {
   /** Current lobby members (including you) while in a lobby, else empty. */
   lobby: LobbyMember[]
   afk: AfkState
+  /** Phone control: the link while it is on. */
+  remote: { on: boolean; url: string; error: string }
   overlayEditMode: boolean
   /** True while the scoreboard key (Tab) is held in game. */
   tabHeld: boolean
@@ -392,6 +407,7 @@ export const initialAppState: AppState = {
   mePuuid: '',
   lobby: [],
   afk: { enabled: false, config: DEFAULT_AFK_CONFIG, log: [] },
+  remote: { on: false, url: '', error: '' },
   overlayEditMode: true,
   tabHeld: false,
   keyHookAvailable: false,
@@ -413,6 +429,7 @@ export const IPC = {
   champSelectAction: 'champselect:action',
   setAfkEnabled: 'afk:enable',
   setAfkConfig: 'afk:config',
+  setRemote: 'remote:set',
   refreshMeta: 'meta:refresh',
   /** renderer -> main (invoke): look a player up by "Name#TAG"; result lands in state.profiles. */
   lookupPlayer: 'player:lookup',

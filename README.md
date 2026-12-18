@@ -47,6 +47,12 @@ is automated in game. The optional **AFK mode** does automate champ select; see
 Per-champion build (start, core, situational items with win rates, runes, spells, skill order) for
 the champion you hover.
 
+**Phone control** (off by default, "Phone" tab): scan a QR code and play champ select from a phone on
+the same Wi-Fi: accept the match, ban and pick, request or answer champion, pick order and role swaps,
+read and write the chat, set the recommended spells and runes. Every action is a tap of yours; a pick
+from the phone switches AFK mode off. The server listens on the home network address only and needs
+the random key in the link, which changes each time. Teammates appear by lane, never by name.
+
 **AFK mode** (off by default, in its own tab): plays your champ select turns while you are away.
 - Bans from your list, else the strongest champion in your lane; never a teammate's hover
 - Picks the first available of up to three champions, or **counter pick**: the best lane win rate into
@@ -78,7 +84,7 @@ npm install
 npm run dev        # starts the app, connects to the League client when it is running
 npm run dev:mock   # same UI with fake champ select + live game data, no League needed
 npm run typecheck
-npm test           # timer, route, gold and AFK mode logic
+npm test           # timer, route, gold, AFK mode and phone control logic
 npm run dist       # Windows installer in ./release
 ```
 
@@ -92,6 +98,7 @@ src/
     lcu/gameSession.ts both teams from /lol-gameflow/v1/session while the game loads
     lcu/players.ts     Riot ID -> puuid, rank, match history, mastery via the client
     lcu/afkPilot.ts    AFK mode: plays ban/pick turns; lcu/loadout.ts sets spells and runes
+    remote/            phone page: HTTP server, checked commands, the page itself
     live/liveClient.ts polls https://127.0.0.1:2999/liveclientdata/allgamedata
     data/ddragon.ts    Data Dragon champions, items, runes, per-champion detail; cached on disk
     stats/             Lolalytics tier list, builds and matchups decoded from page state (unofficial, pluggable)
