@@ -60,6 +60,7 @@ export function App() {
         <Pill on={s.lcuConnected} label={s.lcuConnected ? 'Client' : 'No client'} />
         <Pill on={s.liveConnected} label={s.liveConnected ? 'In game' : 'No game'} />
         <span className="pill">{s.phase}</span>
+        {s.autoAccept && <span className="chip act">Auto accept on</span>}
         {s.afk.enabled && <span className="chip act">AFK mode on</span>}
         {s.mock && <span className="pill">MOCK</span>}
         {!s.keyHookAvailable && !s.mock && (

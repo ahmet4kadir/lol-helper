@@ -16,6 +16,7 @@ const api = {
     ipcRenderer.invoke(IPC.sendChampSelectChat, body),
   setAfkEnabled: (on: boolean): void => ipcRenderer.send(IPC.setAfkEnabled, on),
   setAfkConfig: (config: AfkConfig): void => ipcRenderer.send(IPC.setAfkConfig, config),
+  setAutoAccept: (on: boolean): void => ipcRenderer.send(IPC.setAutoAccept, on),
   setRemote: (on: boolean): void => ipcRenderer.send(IPC.setRemote, on),
   refreshMeta: (): void => ipcRenderer.send(IPC.refreshMeta),
   champSelectAction: (championId: number, lock: boolean): Promise<{ ok: boolean; type?: string; error?: string }> =>

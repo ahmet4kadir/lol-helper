@@ -369,6 +369,8 @@ export interface AppState {
   /** Current lobby members (including you) while in a lobby, else empty. */
   lobby: LobbyMember[]
   afk: AfkState
+  /** Accept the ready check automatically. Works with or without AFK mode. */
+  autoAccept: boolean
   /** Phone control: the link while it is on. */
   remote: { on: boolean; url: string; error: string }
   overlayEditMode: boolean
@@ -401,6 +403,7 @@ export const initialAppState: AppState = {
   mePuuid: '',
   lobby: [],
   afk: { enabled: false, config: DEFAULT_AFK_CONFIG, log: [] },
+  autoAccept: false,
   remote: { on: false, url: '', error: '' },
   overlayEditMode: true,
   tabHeld: false,
@@ -423,6 +426,7 @@ export const IPC = {
   champSelectAction: 'champselect:action',
   setAfkEnabled: 'afk:enable',
   setAfkConfig: 'afk:config',
+  setAutoAccept: 'autoaccept:set',
   setRemote: 'remote:set',
   refreshMeta: 'meta:refresh',
   /** renderer -> main (invoke): look a player up by "Name#TAG"; result lands in state.profiles. */

@@ -5,8 +5,8 @@
 A League of Legends companion app: champ select insights and a movable in-game overlay.
 Built with Electron, TypeScript and React on top of Riot's **local client (LCU) API** and the
 official **Live Client Data API**. Nothing is injected into the game, no memory is read and nothing
-is automated in game. The optional **AFK mode** does automate champ select; see
-[Is this allowed?](#is-this-allowed) before using it.
+is automated in game. The optional **auto accept** and **AFK mode** do automate the ready check and
+champ select; see [Is this allowed?](#is-this-allowed) before using them.
 
 ## Features
 
@@ -64,7 +64,10 @@ the random key in the link, which changes each time. Teammates appear by lane, n
 - Skips banned, taken and unowned champions, then sets spells (Flash stays on your key) and writes the
   runes to its own "Scuttle AFK" page; your pages are never touched, so it needs one free slot
 - Hovers for three seconds before locking; pick something else in that time and the turn is yours
-- Turns itself off when the game starts. It does not accept the ready check
+- Turns itself off when the game starts
+
+**Auto accept** (off by default, in the AFK mode tab): accepts a found match after two seconds, with or
+without AFK mode. Decline in that time and it leaves the match alone. It stays on until you turn it off.
 
 ### Meta stats source
 
@@ -101,6 +104,7 @@ src/
     lcu/gameSession.ts both teams from /lol-gameflow/v1/session while the game loads
     lcu/players.ts     Riot ID -> puuid, rank, match history, mastery via the client
     lcu/afkPilot.ts    AFK mode: plays ban/pick turns; lcu/loadout.ts sets spells and runes
+    lcu/autoAccept.ts  accepts the ready check
     remote/            phone page: HTTP server, checked commands, the page itself
     live/liveClient.ts polls https://127.0.0.1:2999/liveclientdata/allgamedata
     data/ddragon.ts    Data Dragon champions, items, runes, per-champion detail; cached on disk
@@ -134,11 +138,11 @@ tracking enemy ultimates, even by hand, and de-anonymizing players, so there is 
 names the client hides stay hidden. Camp and summoner spell timers are started by the user. The keyboard listener only observes whether Tab is
 held; it never blocks, modifies or sends input.
 
-**AFK mode is the exception.** Riot does not mention automatic picks and bans by name, but its
+**Auto accept and AFK mode are the exceptions.** Riot does not mention automatic accepts, picks and bans by name, but its
 [third-party rules](https://support.riotgames.com/en-us/riot/events/third-party-applications) list
 "taking actions on your behalf" as not allowed, and its
 [developer policy](https://developer.riotgames.com/policies/general) says products should not remove
-game decisions. Penalties go up to permanent suspension. Leave it off if you do not accept that risk.
+game decisions. Penalties go up to permanent suspension. Leave them off if you do not accept that risk.
 
 ## License
 

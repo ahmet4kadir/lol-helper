@@ -12,6 +12,7 @@ import { fetchBuild } from './stats/lolalyticsBuild'
 import { fetchCounters } from './stats/lolalyticsCounters'
 import { champSelectAction } from './lcu/champSelectActions'
 import { AfkPilot } from './lcu/afkPilot'
+import { autoAccept } from './lcu/autoAccept'
 import { RemoteCommands } from './remote/commands'
 import { REMOTE_PORT, RemoteServer, lanAddress } from './remote/server'
 import { parseGameSession, type RawGameSession } from './lcu/gameSession'
@@ -63,6 +64,7 @@ const IN_GAME = new Set(['GameStart', 'InProgress', 'Reconnect'])
  */
 function onPhaseChange(phase: string): void {
   if (phase === 'ChampSelect') void refreshData()
+  if (phase === 'ReadyCheck') acceptMatch()
   // From here on the player has to be there, so AFK mode never carries over to the next game.
   if (IN_GAME.has(phase)) setAfkEnabled(false)
   if (IN_GAME.has(phase)) void loadGameSession()
@@ -356,6 +358,19 @@ function setAfkEnabled(enabled: boolean): void {
   afkPilot.tick()
 }
 
+// ---------- Auto accept ----------
+let readyCheck = 0
+
+function acceptMatch(): void {
+  const id = ++readyCheck
+  // A dodged queue brings a new ready check, which must not be answered by the old one's timer.
+  const wanted = (): boolean => id === readyCheck && state.autoAccept && state.phase === 'ReadyCheck'
+  if (!wanted()) return
+  autoAccept({ lcu, wanted })
+    .then((accepted) => accepted && afkLog('Accepted the match'))
+    .catch((e) => afkLog(`Could not accept the match: ${(e as Error).message}`))
+}
+
 // ---------- Phone control ----------
 const remote = new RemoteServer(
   new RemoteCommands({
@@ -488,6 +503,11 @@ ipcMain.on(IPC.setAfkConfig, (_e, raw: unknown) => {
   patch({ afk: { ...state.afk, config } })
   saveSettings({ afk: config })
 })
+ipcMain.on(IPC.setAutoAccept, (_e, on: boolean) => {
+  patch({ autoAccept: on === true })
+  saveSettings({ autoAccept: on === true })
+  acceptMatch() // switched on while a match is waiting
+})
 ipcMain.on(IPC.setRemote, (_e, on: boolean) => void setRemote(on === true))
 ipcMain.on(IPC.refreshMeta, () => void refreshMeta(true))
 ipcMain.on(IPC.installUpdate, () => void installUpdate())
@@ -558,6 +578,7 @@ interface Settings {
   overlayEditMode?: boolean
   /** Only the preferences; whether AFK mode is on is never remembered. */
   afk?: AfkConfig
+  autoAccept?: boolean
 }
 function settingsPath(): string {
   return join(app.getPath('userData'), 'settings.json')
@@ -626,7 +647,7 @@ app.whenReady().then(async () => {
   overlayWin.hide() // shown by updateOverlayVisibility() once a game is running
   // Locked (click-through) by default; Ctrl+Shift+L or the main window unlocks for layout.
   applyEditMode(loadSettings().overlayEditMode ?? false)
-  patch({ afk: { ...state.afk, config: sanitizeAfkConfig(loadSettings().afk) } })
+  patch({ afk: { ...state.afk, config: sanitizeAfkConfig(loadSettings().afk) }, autoAccept: loadSettings().autoAccept === true })
   createTray()
 
   // Ctrl+Shift+L toggles overlay edit/locked mode from inside the game.

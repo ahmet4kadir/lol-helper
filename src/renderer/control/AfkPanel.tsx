@@ -52,6 +52,20 @@ export function AfkPanel({ s }: { s: AppState }) {
   return (
     <div className="afk">
       <section className="team">
+        <h2>Auto accept</h2>
+        <div className="afk-row">
+          <button className={s.autoAccept ? '' : 'primary'} onClick={() => window.helper.setAutoAccept(!s.autoAccept)}>
+            {s.autoAccept ? 'Turn off' : 'Turn on'}
+          </button>
+          <span>{s.autoAccept ? 'On: matches are accepted two seconds after they are found.' : 'Off'}</span>
+        </div>
+        <div className="muted afk-note">
+          Works with or without AFK mode and stays on until you turn it off. Decline in those two seconds and it leaves the match alone.
+          The rules note below applies to it too.
+        </div>
+      </section>
+
+      <section className="team">
         <h2>AFK mode</h2>
         <div className="afk-row">
           <button className={enabled ? '' : 'primary'} onClick={() => window.helper.setAfkEnabled(!enabled)}>
@@ -61,7 +75,7 @@ export function AfkPanel({ s }: { s: AppState }) {
         </div>
         <div className="warn-text afk-note">
           Riot&apos;s rules are against apps that act or decide for the player, and penalties go up to a permanent ban. Use it at your own risk.
-          It does not accept the match, and being AFK once the game starts is punished separately.
+          Being AFK once the game starts is punished separately.
         </div>
       </section>
 
